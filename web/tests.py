@@ -16,6 +16,13 @@ class ScaffoldTests(SimpleTestCase):
         self.assertTemplateUsed(response, "home.html")
         self.assertContains(response, "<h1>Система обмена учебными проектами</h1>", html=True)
 
+    def test_root_uses_base_template_and_local_stylesheet(self):
+        response = self.client.get("/")
+
+        self.assertTemplateUsed(response, "base.html")
+        self.assertContains(response, 'href="/static/web/site.css"')
+        self.assertContains(response, '<html lang="ru">')
+
     def test_architecture_packages_can_be_imported(self):
         packages = (
             "config",
