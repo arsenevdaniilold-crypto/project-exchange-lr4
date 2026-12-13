@@ -1,3 +1,4 @@
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.utils import timezone
 
@@ -36,12 +37,15 @@ class DirectoryDataTests(TestCase):
         self.assertIsNone(users.find_group_and_department([]))
         members = users.get_group_members(self.group.pk)
         self.assertEqual({row["id"] for row in members}, set(self.worker_ids[:2]))
-        self.assertNotIn("password_hash", members[0])
+        self.assertEqual(set(members[0]), {"id", "email", "full_name", "status", "department_id", "group_id"})
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            StudyGroup.objects.create(name="Дубликат", ad_dn=self.group.ad_dn.lower(), department=self.chair)
 
     def test_roles_cover_ancestors_and_return_only_active_accounts(self):
         members = users.get_users_with_role(Role.MODERATOR, self.chair.pk)
         self.assertEqual({row["id"] for row in members}, set(self.worker_ids[:2]))
         self.assertEqual(users.get_users_with_role(Role.MODERATOR, None), [])
+        self.assertEqual(users.get_users_with_role(Role.MODERATOR, 99999), [])
 
     def test_department_subtree(self):
         tree = users.get_department_tree(self.faculty.pk)

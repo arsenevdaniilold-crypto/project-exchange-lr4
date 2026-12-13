@@ -1,6 +1,7 @@
 """Операции хранения подразделений, групп и ролей."""
 
-from django.db.models import Exists, Q
+from django.db.models import Exists, F, Q, Value
+from django.db.models.functions import Lower
 
 from modules.access.models import Department, DepartmentLevel, StudyGroup, UserRole
 
@@ -10,7 +11,18 @@ def get_department(department_id):
 
 
 def find_group(ad_dn):
-    return StudyGroup.objects.select_related("department").filter(ad_dn=ad_dn).first()
+    return groups_matching_dns([ad_dn]).select_related("department").first()
+
+
+def groups_matching_dns(group_dns):
+    names = {name for name in group_dns if name}
+    normalized = [Lower(Value(name)) for name in names]
+    return StudyGroup.objects.alias(normalized_dn=Lower("ad_dn")).filter(normalized_dn__in=normalized)
+
+
+def department_tree(department_id):
+    scope = Q(pk=department_id) | Q(parent_id=department_id) | Q(parent__parent_id=department_id)
+    return Department.objects.filter(scope).order_by(F("parent_id").asc(nulls_first=True), "name", "id")
 
 
 def assign_role(*, user, role, department=None, granted_by=None):
