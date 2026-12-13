@@ -37,11 +37,8 @@ def _lock_for_teacher(teacher_id, class_id):
 
 
 def _enroll(classroom, teacher_id, profiles):
-    department_ids = classroom_department_ids(classroom)
     count = 0
     for student in profiles:
-        if student["status"] != "active" or student["department_id"] not in department_ids:
-            continue
         if repository.enroll_student(study_class=classroom, user_id=student["id"]):
             record(user_id=teacher_id, action="create", entity_type="class_member", entity_id=classroom.pk,
                    new_value={"student_id": student["id"], "role": MembershipRole.STUDENT})
@@ -53,7 +50,11 @@ def _enroll(classroom, teacher_id, profiles):
 def enroll_by_email(*, teacher_id, class_id, email):
     classroom = _lock_for_teacher(teacher_id, class_id)
     profile = users.find_active_user(email)
-    if profile is None or profile["department_id"] not in classroom_department_ids(classroom):
+    department_ids = classroom_department_ids(classroom)
+    if profile is None or profile["department_id"] not in department_ids:
+        raise ValidationError("Активный студент этого подразделения не найден.")
+    group_ids = {group["id"] for group in users.get_groups_in_departments([profile["department_id"]])}
+    if profile["group_id"] not in group_ids:
         raise ValidationError("Активный студент этого подразделения не найден.")
     return _enroll(classroom, teacher_id, [profile])
 
@@ -61,10 +62,14 @@ def enroll_by_email(*, teacher_id, class_id, email):
 @transaction.atomic
 def enroll_group(*, teacher_id, class_id, group_id):
     classroom = _lock_for_teacher(teacher_id, class_id)
-    available = users.get_groups_in_departments(classroom_department_ids(classroom))
-    if group_id not in {group["id"] for group in available}:
+    department_ids = classroom_department_ids(classroom)
+    departments_by_group = {group["id"]: group["department_id"] for group in users.get_groups_in_departments(department_ids)}
+    group_department_id = departments_by_group.get(group_id)
+    if group_department_id is None:
         raise ValidationError("Учебная группа этого подразделения не найдена.")
-    return _enroll(classroom, teacher_id, users.get_group_members(group_id))
+    students = [profile for profile in users.get_group_members(group_id)
+                if profile["status"] == "active" and profile["department_id"] == group_department_id]
+    return _enroll(classroom, teacher_id, students)
 
 
 @transaction.atomic

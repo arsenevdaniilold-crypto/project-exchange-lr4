@@ -21,7 +21,10 @@ def groups_matching_dns(group_dns):
 
 
 def groups_in_departments(department_ids):
-    return list(StudyGroup.objects.filter(department_id__in=department_ids).order_by("name", "pk").values("id", "name"))
+    return list(
+        StudyGroup.objects.filter(department_id__in=department_ids)
+        .order_by("name", "pk").values("id", "name", "department_id"),
+    )
 
 
 def department_tree(department_id):
