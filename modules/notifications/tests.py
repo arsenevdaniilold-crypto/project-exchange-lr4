@@ -46,6 +46,9 @@ class NotificationTests(TestCase):
             notify(recipient_id=self.recipient.pk, kind=NotificationType.ADMIN_ALERT)
         with self.assertRaises(ValidationError):
             queue_email(to_address="missing-at", template="notification", data={"type": NotificationType.ADMIN_ALERT})
+        too_long = "a" * 64 + "@" + ".".join(["b" * 63, "c" * 63, "d" * 63, "test"])
+        with self.assertRaises(ValidationError):
+            queue_email(to_address=too_long, template="notification", data={"type": NotificationType.ADMIN_ALERT})
         self.assertFalse(Notification.objects.exists())
         self.assertFalse(EmailOutbox.objects.exists())
 
