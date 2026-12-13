@@ -4,6 +4,8 @@ import hashlib
 import secrets
 
 from django.contrib.auth.hashers import make_password
+from django.db.models import Value
+from django.db.models.functions import Lower
 
 from modules.accounts.models import EmailToken, LoginLog, UserAccount, UserSession
 
@@ -19,7 +21,9 @@ def create_account(*, email, password, full_name, pd_consent_at, **directory):
 
 
 def find_account(email):
-    return UserAccount.objects.filter(email__iexact=email.strip()).first()
+    return UserAccount.objects.alias(normalized_email=Lower("email")).filter(
+        normalized_email=Lower(Value(email.strip())),
+    ).first()
 
 
 def token_digest(token):

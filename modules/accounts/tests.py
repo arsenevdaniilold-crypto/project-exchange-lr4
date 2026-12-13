@@ -50,6 +50,8 @@ class AccountRepositoryTests(TestCase):
             self.assertEqual(record.token_hash, repository.token_digest(clear_token))
             self.assertNotEqual(record.token_hash, clear_token)
         self.assertIsNone(repository.record_login(user=None, ip="127.0.0.1", success=False).user)
+        with self.assertRaises(IntegrityError), transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute("DELETE FROM accounts.user_account WHERE id = %s", [self.account.pk])
 
     def test_migrations_created_exact_storage_tables_and_disallow_plain_password(self):
         with connection.cursor() as cursor:
@@ -58,5 +60,6 @@ class AccountRepositoryTests(TestCase):
                 {row[0] for row in cursor.fetchall()},
                 {"user_account", "user_session", "email_token", "login_log"},
             )
-        with self.assertRaises(IntegrityError), transaction.atomic():
-            UserAccount.objects.filter(pk=self.account.pk).update(password_hash="plain")
+        for invalid_hash in ("plain", "bcrypt_sha256$still-not-a-hash"):
+            with self.subTest(invalid_hash=invalid_hash), self.assertRaises(IntegrityError), transaction.atomic():
+                UserAccount.objects.filter(pk=self.account.pk).update(password_hash=invalid_hash)
