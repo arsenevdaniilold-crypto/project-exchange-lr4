@@ -16,4 +16,20 @@ $env:DJANGO_DEBUG = "1"
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000
 ```
 
-Откройте `http://127.0.0.1:8000/`. Стартовая страница показывает заголовок «Система обмена учебными проектами». В этом объёме для запуска не требуется база данных. Сервер предназначен для локальной проверки.
+Откройте `http://127.0.0.1:8000/`. Сервер предназначен для локальной проверки.
+
+## PostgreSQL и миграции
+
+Для работы с данными задайте параметры подключения в том же PowerShell и запустите PostgreSQL через Docker Compose:
+
+```powershell
+$env:POSTGRES_DB = "lr4"
+$env:POSTGRES_USER = "lr4"
+$env:POSTGRES_PASSWORD = (& .\.venv\Scripts\python.exe -c "from secrets import token_urlsafe; print(token_urlsafe(36))")
+$env:POSTGRES_HOST = "127.0.0.1"
+$env:POSTGRES_PORT = "55432"
+docker compose up -d --wait db
+.\.venv\Scripts\python.exe manage.py migrate
+```
+
+Для повторных запусков с существующим томом используйте тот же пароль роли PostgreSQL. Храните локальные значения вне Git. Команда миграции создаёт схемы `accounts`, `access_control`, `classes`, `projects`, `moderation`, `notifications`, `reports` и `audit`.
