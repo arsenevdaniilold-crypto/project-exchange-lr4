@@ -9,7 +9,6 @@ from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from django.views.debug import ExceptionReporter, SafeExceptionReporterFilter
-from django.views.decorators.debug import sensitive_variables
 
 from modules.accounts import authentication, repository
 from modules.accounts.models import AccountStatus, LoginLog, UserSession
@@ -98,7 +97,6 @@ class SignInTests(TestCase):
         request = RequestFactory().post(reverse("sign_in"), {"email": test_email, "password": test_password})
         request.META["REMOTE_ADDR"] = "127.0.0.1"
 
-        @sensitive_variables()
         def capture_error_report():
             try:
                 auth_views.sign_in(request)
