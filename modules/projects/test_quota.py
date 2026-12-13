@@ -1,6 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone as datetime_timezone
-from threading import Barrier
+from queue import Queue
+from threading import Event
+from time import monotonic
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -56,13 +58,25 @@ class DailyQuotaTests(TransactionTestCase):
             Project(**self.fields, file_key=uuid4().hex, created_at=self.current_time)
             for _ in range(499)
         ])
-        barrier = Barrier(2, timeout=5)
+        first_record_saved = Event()
+        allow_commit = Event()
+        second_connection = Queue()
 
-        def upload():
+        def find_backend_id():
+            with connections["default"].cursor() as cursor:
+                cursor.execute("SELECT pg_backend_pid()")
+                return cursor.fetchone()[0]
+
+        def upload(hold_first=False):
             try:
-                barrier.wait()
+                if not hold_first:
+                    second_connection.put(find_backend_id())
                 with reserve_daily_upload() as created_at:
                     Project.objects.create(**self.fields, file_key=uuid4().hex, created_at=created_at)
+                    if hold_first:
+                        first_record_saved.set()
+                        if not allow_commit.wait(10):
+                            raise TimeoutError("Не получено разрешение завершить первую загрузку.")
                 return "saved"
             except DailyUploadLimitReached:
                 return "quota"
@@ -71,7 +85,21 @@ class DailyQuotaTests(TransactionTestCase):
 
         with patch("modules.projects.quota.timezone.now", return_value=self.current_time):
             with ThreadPoolExecutor(max_workers=2) as executor:
-                jobs = [executor.submit(upload) for _ in range(2)]
-                outcomes = [job.result(timeout=10) for job in jobs]
+                first = executor.submit(upload, hold_first=True)
+                try:
+                    self.assertTrue(first_record_saved.wait(5))
+                    second = executor.submit(upload)
+                    pid = second_connection.get(timeout=5)
+                    deadline = monotonic() + 5
+                    with connections["default"].cursor() as cursor:
+                        while monotonic() < deadline and not second.done():
+                            cursor.execute("SELECT pg_blocking_pids(%s)", (pid,))
+                            if cursor.fetchone()[0]:
+                                break
+                        else:
+                            self.fail("Вторая загрузка не ждала завершения первой транзакции.")
+                finally:
+                    allow_commit.set()
+                outcomes = [first.result(timeout=5), second.result(timeout=5)]
         self.assertCountEqual(outcomes, ["saved", "quota"])
         self.assertEqual(Project.objects.count(), 500)
