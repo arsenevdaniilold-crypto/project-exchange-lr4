@@ -44,6 +44,8 @@ class AccessStorageTests(TestCase):
         with self.assertRaises(IntegrityError), transaction.atomic():
             assign_role(user=role.user, role=Role.ADMIN)
         root = Department.objects.get(level=DepartmentLevel.UNIVERSITY)
+        teacher = assign_role(user=role.user, role=Role.TEACHER, department=root)
+        self.assertIsNone(teacher.department_id)
         with self.assertRaises(IntegrityError), transaction.atomic():
             assign_role(user=role.user, role=Role.ADMIN, department=root)
         with self.assertRaises(IntegrityError), transaction.atomic():
