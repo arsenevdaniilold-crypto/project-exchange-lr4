@@ -45,6 +45,14 @@ $env:POSTGRES_PASSWORD = $env:LR4_RUNTIME_DB_PASSWORD
 
 Для миграций и тестов используйте отдельный PowerShell с реквизитами владельца БД. После миграции, создающей таблицы, повторите `provision_runtime_db` из сессии владельца с сохранённым паролем роли.
 
+С уже применёнными миграциями и настроенной ролью проверьте реальные права отдельного подключения:
+
+```powershell
+$env:TEST_RUNTIME_DB = "1"
+.\.venv\Scripts\python.exe -m unittest config.db.test_runtime_role modules.projects.test_runtime_acl
+Remove-Item Env:TEST_RUNTIME_DB
+```
+
 ## Локальное S3-хранилище
 
 В том же PowerShell задайте свои реквизиты. Сохраняйте их для повторных запусков с тем же томом.
