@@ -33,3 +33,19 @@ docker compose up -d --wait db
 ```
 
 Для повторных запусков с существующим томом используйте тот же пароль роли PostgreSQL. Храните локальные значения вне Git. Команда миграции создаёт схемы `accounts`, `access_control`, `classes`, `projects`, `moderation`, `notifications`, `reports` и `audit`.
+
+## Локальное S3-хранилище
+
+В том же PowerShell задайте свои реквизиты. Сохраняйте их для повторных запусков с тем же томом.
+
+```powershell
+$env:S3_ACCESS_KEY = "lr4-local"
+$env:S3_SECRET_KEY = (& .\.venv\Scripts\python.exe -c "from secrets import token_urlsafe; print(token_urlsafe(36))")
+$env:S3_BUCKET = "lr4-projects"
+$env:S3_PORT = "58333"
+$env:S3_ENDPOINT = "http://127.0.0.1:$env:S3_PORT"
+docker compose -f compose.storage.yaml up -d
+Test-NetConnection 127.0.0.1 -Port $env:S3_PORT
+```
+
+Дождитесь `TcpTestSucceeded: True`. Для проверки выполните `$env:TEST_LOCAL_S3 = "1"`, затем `.\.venv\Scripts\python.exe -m unittest integrations.storage.test_s3`.
