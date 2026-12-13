@@ -6,11 +6,12 @@
 
 | Интерфейс | Владелец | Операции | Карточки |
 |---|---|---|---|
-| IAccessCheck | Пользователи и доступ | Ролевые проверки и область подразделения. Например, `isModerator(user, department)` и `canSeeReport(user, department)`. | TASK-025 |
+| IAccessCheck | Пользователи и доступ | `hasRole(user, role, department)`, `isModerator(user, department)`, `canSeeReport(user, department)`, `canSeePersonalData(actor, department, teaches_student=False)`. Факт преподавания студенту передаёт веб-слой после проверки через IClasses. | TASK-025 |
 | IClasses | Классы | `isTeacherOf(user, class)`, `isStudentOf(user, class)`, `getClassesOf(user)`. Проверки читают данные класса через собственный репозиторий. | TASK-031 |
-| IProjects | Проекты | `canUpload(user, class)`, `canViewProject(user, project)`, `canEditProject(user, project)`. Использует IAccessCheck и IClasses для связанных проверок. Ранее описанные операции изменения состояния проекта сохраняются. | TASK-036, TASK-037, TASK-044 |
+| IProjects, права | Проекты | `canUpload(user, class)`, `canViewProject(user, project)`, `canEditProject(user, project)`. Для загрузки нужно членство в выбранном классе с ролью студента. Архив скрывает карточку и файл, даже при `approved`. | TASK-036, TASK-037 |
+| IProjects, операции | Проекты | Модерация использует `getForUpdate`, `changeStatus`, `setRating`, `setBestMark`, `addComment`. Веб-слой вызывает `reassignModerator` при передаче проектов. | TASK-044, TASK-046 |
 
-Проверка роли и её области относится к IAccessCheck, проверка членства — к IClasses, проверка автора, статуса и архива — к IProjects. Проверки выполняются до выдачи защищённых данных и до операции записи. Схемы и ответственность других модулей берутся из ЛР2.
+Проверка роли и её области относится к IAccessCheck, проверка членства — к IClasses, проверка автора, статуса и архива — к IProjects. Допустимые зависимости: IClasses → IAccessCheck, IProjects → IClasses и IAccessCheck. Веб-слой объединяет ответы для ФТ-30. Проверки выполняются до выдачи защищённых данных и до записи. Схемы и ответственность других модулей берутся из ЛР2.
 
 ## Решения
 
