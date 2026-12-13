@@ -4,7 +4,9 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryFile
 from unittest import TestCase
+from unittest.mock import patch
 from zipfile import ZipFile
+from zlib import error as DecompressionError
 
 from common.uploads import MAX_DOCUMENT_SIZE, UploadValidationError, validate_document
 
@@ -45,6 +47,13 @@ class UploadValidationTests(TestCase):
                 archive.writestr(entry.filename, data)
         with self.assertRaisesRegex(UploadValidationError, "не соответствует"):
             validate_document("renamed.docx", template)
+
+    def test_metadata_read_errors_have_a_user_facing_reason(self):
+        for error in (DecompressionError, EOFError):
+            with self.subTest(error=error), (FIXTURES / "sample.docx").open("rb") as stream:
+                with patch.object(ZipFile, "read", side_effect=error):
+                    with self.assertRaisesRegex(UploadValidationError, "не соответствует"):
+                        validate_document("work.docx", stream)
 
     def test_rejects_large_file_before_inspecting_content(self):
         with TemporaryFile() as stream:

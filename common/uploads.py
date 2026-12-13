@@ -4,6 +4,7 @@ from pathlib import PurePath
 from typing import BinaryIO
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
+from zlib import error as DecompressionError
 
 from olefile import OleFileIO
 
@@ -70,7 +71,7 @@ def _is_open_xml(stream: BinaryIO, extension: str) -> bool:
                 node.get("PartName") == f"/{target}" and node.get("ContentType") == OPEN_XML_DOCUMENTS[extension]
                 for node in content_types.findall(f"{{{CONTENTS_NS}}}Override")
             )
-    except (BadZipFile, ElementTree.ParseError, KeyError, OSError, ValueError, RuntimeError):
+    except (BadZipFile, DecompressionError, ElementTree.ParseError, EOFError, KeyError, OSError, ValueError, RuntimeError):
         return False
 
 
