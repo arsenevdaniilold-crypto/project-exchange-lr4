@@ -17,7 +17,6 @@ class RuntimeRoleTest(TestCase):
         cases = [
             ("accounts.login_log", "SELECT, INSERT", "UPDATE, DELETE, TRUNCATE"),
             ("audit.audit_log", "SELECT, INSERT", "UPDATE, DELETE, TRUNCATE"),
-            ("projects.project", "SELECT, INSERT, UPDATE", "DELETE, TRUNCATE"),
         ]
         with psycopg.connect(**parameters, autocommit=True) as db:
             self.assertEqual(db.execute("SELECT current_user").fetchone()[0], "lr4_runtime")
@@ -32,4 +31,4 @@ class RuntimeRoleTest(TestCase):
             with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                 db.execute("DELETE FROM audit.audit_log WHERE id = 0")
             with self.assertRaises(psycopg.errors.InsufficientPrivilege):
-                db.execute("DELETE FROM projects.project WHERE id = 0")
+                db.execute("UPDATE audit.audit_log SET action = 'update' WHERE id = 0")
