@@ -20,6 +20,10 @@ def groups_matching_dns(group_dns):
     return StudyGroup.objects.alias(normalized_dn=Lower("ad_dn")).filter(normalized_dn__in=normalized)
 
 
+def groups_in_departments(department_ids):
+    return list(StudyGroup.objects.filter(department_id__in=department_ids).order_by("name", "pk").values("id", "name"))
+
+
 def department_tree(department_id):
     scope = Q(pk=department_id) | Q(parent_id=department_id) | Q(parent__parent_id=department_id)
     return Department.objects.filter(scope).order_by(F("parent_id").asc(nulls_first=True), "name", "id")

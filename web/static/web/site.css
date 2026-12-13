@@ -65,7 +65,7 @@ p {
   max-width: 58ch;
 }
 
-button, input {
+button, input, select {
   font: inherit;
 }
 
@@ -78,7 +78,7 @@ button, input {
   margin-bottom: .25rem;
 }
 
-.account-form input {
+.account-form input, .account-form select {
   width: 100%;
   padding: .6rem .75rem;
   border: 1px solid #6d8078;
@@ -96,4 +96,14 @@ button {
 
 .form-error {
   color: #8d2416;
+}
+
+.roster {
+  display: grid;
+  gap: .75rem;
+  padding-inline-start: 1.25rem;
+}
+
+.roster li {
+  overflow-wrap: anywhere;
 }

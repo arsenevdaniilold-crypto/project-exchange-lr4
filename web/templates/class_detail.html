@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ classroom.name }} · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>{{ classroom.name }}</h1>
+  <p><a href="{% url 'class_list' %}">Мои классы</a></p>
+  {% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+  {% if error %}<p class="form-error" role="alert">{{ error }}</p>{% endif %}
+  {% if teacher %}
+    <h2>Добавить студентов</h2>
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      {{ student_form.as_p }}
+      <button name="action" value="student">Добавить по почте</button>
+    </form>
+    {% if groups %}
+      <form method="post" class="account-form">
+        {% csrf_token %}
+        {{ group_form.as_p }}
+        <button name="action" value="group">Добавить всю группу</button>
+      </form>
+    {% endif %}
+  {% endif %}
+  {% if can_view_roster %}
+    <h2>Студенты</h2>
+    <ul class="roster">
+      {% for profile in roster %}
+        <li>
+          <div>{{ profile.full_name|default:"Студент" }}{% if profile.email %} · {{ profile.email }}{% endif %}</div>
+          {% if teacher %}
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="student_id" value="{{ profile.id }}">
+              <button name="action" value="remove" aria-label="Исключить {{ profile.full_name|default:'студента' }}">Исключить</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li>В классе пока нет студентов.</li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Вы участвуете в классе как студент.</p>
+  {% endif %}
+</section>
+{% endblock %}

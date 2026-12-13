@@ -4,5 +4,6 @@
 <section class="intro">
   <h1>Личный кабинет</h1>
   {% if account.full_name %}<p>{{ account.full_name }}</p>{% endif %}
+  <p><a href="{% url 'class_list' %}">Мои классы</a></p>
 </section>
 {% endblock %}

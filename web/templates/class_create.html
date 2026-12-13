@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Создание класса · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Создать класс</h1>
+  <p><a href="{% url 'class_list' %}">Мои классы</a></p>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Создать</button>
+  </form>
+</section>
+{% endblock %}
