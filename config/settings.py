@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "config.db",
     "modules.accounts",
     "modules.access",
+    "modules.audit",
     "web",
 ]
 MIDDLEWARE = [
