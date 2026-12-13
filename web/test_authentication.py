@@ -1,0 +1,73 @@
+"""Сценарии приёмки входа TASK-020 на PostgreSQL."""
+
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from modules.accounts import authentication, repository
+from modules.accounts.models import AccountStatus, LoginLog, UserSession
+
+
+class SignInTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.account = repository.create_account(
+            email="student@example.test",
+            password="local-test-password",
+            full_name="Тестовый студент",
+            pd_consent_at=timezone.now(),
+        )
+        cls.account.status = AccountStatus.ACTIVE
+        cls.account.save(update_fields=["status"])
+
+    def sign_in(self, email=None, password="local-test-password"):
+        return self.client.post(
+            reverse("sign_in"),
+            {"email": email or self.account.email, "password": password},
+            REMOTE_ADDR="127.0.0.1",
+        )
+
+    def test_valid_credentials_open_cabinet_and_log_attempt(self):
+        response = self.sign_in(email="STUDENT@EXAMPLE.TEST")
+        self.assertRedirects(response, reverse("cabinet"))
+        self.assertContains(self.client.get(reverse("cabinet")), "Тестовый студент")
+        cookie = response.cookies[authentication.SESSION_COOKIE]
+        self.assertTrue(cookie["secure"])
+        self.assertTrue(cookie["httponly"])
+        self.assertNotEqual(cookie.value, UserSession.objects.get().token_hash)
+        entry = LoginLog.objects.get()
+        self.assertEqual(entry.user_id, self.account.pk)
+        self.assertEqual(entry.ip, "127.0.0.1")
+        self.assertTrue(entry.success)
+
+    def test_unknown_email_and_bad_password_have_the_same_message(self):
+        first = self.sign_in(email="unknown@example.test")
+        second = self.sign_in(password="incorrect")
+        self.assertContains(first, authentication.INVALID_CREDENTIALS)
+        self.assertContains(second, authentication.INVALID_CREDENTIALS)
+        self.assertEqual(LoginLog.objects.filter(success=False).count(), 2)
+        self.assertTrue(LoginLog.objects.filter(success=False, user__isnull=True).exists())
+        self.assertFalse(UserSession.objects.exists())
+
+    def test_inactive_accounts_cannot_sign_in(self):
+        for status, message in authentication.INACTIVE_MESSAGES.items():
+            with self.subTest(status=status):
+                self.account.status = status
+                self.account.save(update_fields=["status"])
+                response = self.sign_in()
+                self.assertContains(response, message)
+                self.assertNotIn(authentication.SESSION_COOKIE, response.cookies)
+        self.assertFalse(UserSession.objects.exists())
+
+    def test_signing_out_revokes_session(self):
+        self.sign_in()
+        cookie = self.client.cookies[authentication.SESSION_COOKIE].value
+        self.assertRedirects(self.client.post(reverse("sign_out")), reverse("sign_in"))
+        self.client.cookies[authentication.SESSION_COOKIE] = cookie
+        self.assertRedirects(self.client.get(reverse("cabinet")), reverse("sign_in"))
+        self.assertIsNotNone(UserSession.objects.get().ended_at)
+
+    def test_csrf_required_for_sign_in_and_sign_out(self):
+        strict_client = Client(enforce_csrf_checks=True)
+        self.assertEqual(strict_client.post(reverse("sign_in"), {}).status_code, 403)
+        self.assertEqual(strict_client.post(reverse("sign_out"), {}).status_code, 403)
