@@ -24,3 +24,7 @@ def find_active_project(project_id, *, lock=False):
 
 def create_project(**fields):
     return Project.objects.create(**fields)
+
+
+def count_uploads_between(start, end):
+    return Project.objects.filter(created_at__gte=start, created_at__lt=end).count()
