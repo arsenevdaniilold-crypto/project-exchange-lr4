@@ -1,10 +1,12 @@
 """Вход и защищённая точка входа в личный кабинет."""
 
 from django import forms
+from django.conf import settings
 from django.shortcuts import redirect, render
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from modules.accounts import authentication, repository
+from modules.accounts import authentication
 
 
 class SignInForm(forms.Form):
@@ -16,6 +18,8 @@ class SignInForm(forms.Form):
 
 
 @require_http_methods(["GET", "POST"])
+@sensitive_post_parameters("email", "password")
+@sensitive_variables("form", "result", "response")
 def sign_in(request):
     form = SignInForm(request.POST if request.method == "POST" else None)
     error = None
@@ -26,20 +30,20 @@ def sign_in(request):
             if result.token:
                 response = redirect("cabinet")
                 response.set_cookie(
-                    authentication.SESSION_COOKIE, result.token,
+                    settings.SESSION_COOKIE_NAME, result.token,
                     secure=True, httponly=True, samesite="Lax",
                 )
                 return response
             error = result.error
         else:
-            repository.record_login(user=None, ip=ip, success=False)
+            authentication.record_invalid_attempt(ip)
             error = authentication.INVALID_CREDENTIALS
     return render(request, "sign_in.html", {"form": form, "error": error})
 
 
 @require_safe
 def cabinet(request):
-    session = authentication.current_session(request.COOKIES.get(authentication.SESSION_COOKIE))
+    session = authentication.current_session(request.COOKIES.get(settings.SESSION_COOKIE_NAME))
     if not session:
         return redirect("sign_in")
     return render(request, "cabinet.html", {"account": session.user})
@@ -47,9 +51,9 @@ def cabinet(request):
 
 @require_POST
 def sign_out(request):
-    session = authentication.current_session(request.COOKIES.get(authentication.SESSION_COOKIE))
+    session = authentication.current_session(request.COOKIES.get(settings.SESSION_COOKIE_NAME))
     if session:
         authentication.sign_out(session)
     response = redirect("sign_in")
-    response.delete_cookie(authentication.SESSION_COOKIE, samesite="Lax")
+    response.delete_cookie(settings.SESSION_COOKIE_NAME, samesite="Lax")
     return response

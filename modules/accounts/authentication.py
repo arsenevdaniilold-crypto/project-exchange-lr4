@@ -1,11 +1,12 @@
 """Прикладные операции входа и завершения сессии."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import transaction
 from django.utils import timezone
+from django.views.decorators.debug import sensitive_variables
 
 from modules.accounts import repository
 from modules.accounts.models import AccountStatus
@@ -17,17 +18,17 @@ INACTIVE_MESSAGES = {
     AccountStatus.BLOCKED: "Учётная запись заблокирована.",
     AccountStatus.CLOSED: "Учётная запись закрыта.",
 }
-SESSION_COOKIE = "projects_session"
 SESSION_TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 
 
 @dataclass(frozen=True)
 class SignInResult:
-    token: str | None = None
+    token: str | None = field(default=None, repr=False)
     error: str | None = None
 
 
 @transaction.atomic
+@sensitive_variables("email", "password", "token")
 def sign_in(email, password, ip):
     account = repository.find_account(email, lock=True)
     if account is None or not account.password_hash:
@@ -45,6 +46,7 @@ def sign_in(email, password, ip):
     return SignInResult(token=token)
 
 
+@sensitive_variables("token")
 def current_session(token):
     if not token or not SESSION_TOKEN.fullmatch(token):
         return None
@@ -52,6 +54,10 @@ def current_session(token):
     if session and session.user.status == AccountStatus.ACTIVE:
         return session
     return None
+
+
+def record_invalid_attempt(ip):
+    repository.record_login(user=None, ip=ip, success=False)
 
 
 def sign_out(session):

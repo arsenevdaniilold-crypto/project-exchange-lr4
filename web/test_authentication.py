@@ -1,11 +1,14 @@
 """Сценарии приёмки входа TASK-020 на PostgreSQL."""
 
-from django.test import Client, TestCase
+from django.conf import settings
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.views.debug import SafeExceptionReporterFilter
 
 from modules.accounts import authentication, repository
 from modules.accounts.models import AccountStatus, LoginLog, UserSession
+from web import auth_views
 
 
 class SignInTests(TestCase):
@@ -31,7 +34,7 @@ class SignInTests(TestCase):
         response = self.sign_in(email="STUDENT@EXAMPLE.TEST")
         self.assertRedirects(response, reverse("cabinet"))
         self.assertContains(self.client.get(reverse("cabinet")), "Тестовый студент")
-        cookie = response.cookies[authentication.SESSION_COOKIE]
+        cookie = response.cookies[settings.SESSION_COOKIE_NAME]
         self.assertTrue(cookie["secure"])
         self.assertTrue(cookie["httponly"])
         self.assertNotEqual(cookie.value, UserSession.objects.get().token_hash)
@@ -56,14 +59,14 @@ class SignInTests(TestCase):
                 self.account.save(update_fields=["status"])
                 response = self.sign_in()
                 self.assertContains(response, message)
-                self.assertNotIn(authentication.SESSION_COOKIE, response.cookies)
+                self.assertNotIn(settings.SESSION_COOKIE_NAME, response.cookies)
         self.assertFalse(UserSession.objects.exists())
 
     def test_signing_out_revokes_session(self):
         self.sign_in()
-        cookie = self.client.cookies[authentication.SESSION_COOKIE].value
+        cookie = self.client.cookies[settings.SESSION_COOKIE_NAME].value
         self.assertRedirects(self.client.post(reverse("sign_out")), reverse("sign_in"))
-        self.client.cookies[authentication.SESSION_COOKIE] = cookie
+        self.client.cookies[settings.SESSION_COOKIE_NAME] = cookie
         self.assertRedirects(self.client.get(reverse("cabinet")), reverse("sign_in"))
         self.assertIsNotNone(UserSession.objects.get().ended_at)
 
@@ -71,3 +74,16 @@ class SignInTests(TestCase):
         strict_client = Client(enforce_csrf_checks=True)
         self.assertEqual(strict_client.post(reverse("sign_in"), {}).status_code, 403)
         self.assertEqual(strict_client.post(reverse("sign_out"), {}).status_code, 403)
+
+    def test_error_reports_mask_credentials_and_session_cookie(self):
+        request = RequestFactory().post(
+            reverse("sign_in"), {"email": self.account.email, "password": "incorrect"},
+        )
+        request.META["REMOTE_ADDR"] = "127.0.0.1"
+        request.COOKIES[settings.SESSION_COOKIE_NAME] = "test-cookie-value"
+        auth_views.sign_in(request)
+        filter_ = SafeExceptionReporterFilter()
+        post = filter_.get_post_parameters(request)
+        self.assertEqual(post["email"], filter_.cleansed_substitute)
+        self.assertEqual(post["password"], filter_.cleansed_substitute)
+        self.assertEqual(filter_.get_safe_cookies(request)[settings.SESSION_COOKIE_NAME], filter_.cleansed_substitute)
