@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Мои классы · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Мои классы</h1>
+  <p><a href="{% url 'cabinet' %}">Личный кабинет</a></p>
+  {% if can_create %}<p><a href="{% url 'class_create' %}">Создать класс</a></p>{% endif %}
+  <ul>
+    {% for member in memberships %}
+      <li><a href="{% url 'class_detail' member.study_class_id %}">{{ member.study_class.name }}</a> · {{ member.get_member_role_display }}</li>
+    {% empty %}
+      <li>У вас пока нет классов.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

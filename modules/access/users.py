@@ -19,6 +19,14 @@ def get_group_members(group_id):
     return directory_data.profiles_in_group(group_id)
 
 
+def get_active_users(user_ids):
+    return directory_data.active_profiles(user_ids)
+
+
+def get_groups_in_departments(department_ids):
+    return repository.groups_in_departments(department_ids)
+
+
 def find_group_and_department(group_dns):
     matches = repository.groups_matching_dns(group_dns)
     records = list(matches.values("id", "name", "department_id")[:2])
