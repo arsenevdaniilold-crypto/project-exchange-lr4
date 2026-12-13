@@ -34,6 +34,17 @@ docker compose up -d --wait db
 
 Для повторных запусков с существующим томом используйте тот же пароль роли PostgreSQL. Храните локальные значения вне Git. Команда миграции создаёт схемы `accounts`, `access_control`, `classes`, `projects`, `moderation`, `notifications`, `reports` и `audit`.
 
+Для запуска приложения создайте роль `lr4_runtime` отдельной командой после миграций. Выберите стойкий пароль и сохраните его локально:
+
+```powershell
+$env:LR4_RUNTIME_DB_PASSWORD = (& .\.venv\Scripts\python.exe -c "from secrets import token_urlsafe; print(token_urlsafe(36))")
+.\.venv\Scripts\python.exe manage.py provision_runtime_db
+$env:POSTGRES_USER = "lr4_runtime"
+$env:POSTGRES_PASSWORD = $env:LR4_RUNTIME_DB_PASSWORD
+```
+
+Для миграций и тестов используйте отдельный PowerShell с реквизитами владельца БД. После миграции, создающей таблицы, повторите `provision_runtime_db` из сессии владельца с сохранённым паролем роли.
+
 ## Локальное S3-хранилище
 
 В том же PowerShell задайте свои реквизиты. Сохраняйте их для повторных запусков с тем же томом.
