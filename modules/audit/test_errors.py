@@ -1,7 +1,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
-from django.db import DatabaseError
+from django.db import connection
 from django.test import TestCase
 from django.utils import timezone
 
@@ -41,7 +41,19 @@ class ErrorReportTests(TestCase):
         self.assertEqual(Notification.objects.count(), 3)
 
     def test_notification_db_error_does_not_discard_record(self):
-        with patch("modules.audit.errors.notify", side_effect=DatabaseError("test failure")):
+        with patch("modules.notifications.service.queue_email", side_effect=self.fail_on_database):
+            report_error(OperationError.STORAGE_UNAVAILABLE)
+        self.assertFalse(Notification.objects.exists())
+        self.assertEqual(ErrorLog.objects.count(), 1)
+        self.assertFalse(ErrorLog.objects.get().alerted)
+
+    def test_recipient_lookup_db_error_does_not_discard_record(self):
+        with patch("modules.audit.errors.users.get_users_with_role", side_effect=self.fail_on_database):
             report_error(OperationError.STORAGE_UNAVAILABLE)
         self.assertEqual(ErrorLog.objects.count(), 1)
         self.assertFalse(ErrorLog.objects.get().alerted)
+
+    @staticmethod
+    def fail_on_database(*args, **kwargs):
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1 / 0")

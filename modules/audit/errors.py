@@ -3,7 +3,7 @@
 from datetime import timedelta
 from enum import Enum
 
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.db import DatabaseError, connection, transaction
 from django.utils import timezone
 
@@ -34,10 +34,16 @@ def report_error(kind, *, actor_id=None):
     if recent.exists():
         return error
 
-    for administrator in users.get_users_with_role(Role.ADMIN, None):
+    try:
+        with transaction.atomic():
+            administrators = users.get_users_with_role(Role.ADMIN, None)
+    except DatabaseError:
+        return error
+
+    for administrator in administrators:
         try:
             notify(recipient_id=administrator["id"], kind=NotificationType.ADMIN_ALERT)
-        except (DatabaseError, ValidationError):
+        except (DatabaseError, ObjectDoesNotExist, ValidationError):
             continue
         error.alerted = True
     if error.alerted:
