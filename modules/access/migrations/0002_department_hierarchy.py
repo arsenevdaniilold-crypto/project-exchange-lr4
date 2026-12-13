@@ -1,4 +1,4 @@
-"""Иерархия подразделений и связи учётных записей."""
+"""Иерархия подразделений."""
 
 from django.db import migrations
 
@@ -25,15 +25,9 @@ $$;
 CREATE TRIGGER department_parent_level
 BEFORE INSERT OR UPDATE OF level, parent_id ON access_control.department
 FOR EACH ROW EXECUTE FUNCTION access_control.check_department_parent();
-ALTER TABLE accounts.user_account
-ADD CONSTRAINT account_department_fk FOREIGN KEY (department_id)
-REFERENCES access_control.department(id) ON DELETE RESTRICT,
-ADD CONSTRAINT account_group_fk FOREIGN KEY (group_id)
-REFERENCES access_control.study_group(id) ON DELETE RESTRICT;
 """
 
 DROP_HIERARCHY = """
-ALTER TABLE accounts.user_account DROP CONSTRAINT account_department_fk, DROP CONSTRAINT account_group_fk;
 DROP TRIGGER department_parent_level ON access_control.department;
 DROP FUNCTION access_control.check_department_parent();
 """

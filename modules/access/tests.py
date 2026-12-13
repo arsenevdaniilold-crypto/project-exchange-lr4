@@ -43,6 +43,17 @@ class AccessStorageTests(TestCase):
         self.assertTrue(role.user.password_hash.startswith("bcrypt_sha256$"))
         with self.assertRaises(IntegrityError), transaction.atomic():
             assign_role(user=role.user, role=Role.ADMIN)
+        root = Department.objects.get(level=DepartmentLevel.UNIVERSITY)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            assign_role(user=role.user, role=Role.ADMIN, department=root)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            UserRole.objects.create(user=role.user, role=Role.ADMIN, department=root)
+        faculty = Department.objects.create(name="Факультет", level=DepartmentLevel.FACULTY, parent=root)
+        other = Department.objects.create(name="Другой факультет", level=DepartmentLevel.FACULTY, parent=root)
+        assign_role(user=role.user, role=Role.MODERATOR, department=faculty)
+        assign_role(user=role.user, role=Role.MODERATOR, department=other)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            assign_role(user=role.user, role=Role.MODERATOR, department=faculty)
         with self.assertRaisesMessage(CommandError, "Первый администратор уже создан"):
             call_command(
                 "bootstrap_admin", email="another@example.test",
