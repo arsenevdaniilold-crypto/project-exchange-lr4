@@ -1,0 +1,21 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Учебные проекты{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'web/site.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-content">
+      <a class="brand" href="{% url 'home' %}">Учебные проекты</a>
+      {% block navigation %}{% endblock %}
+    </div>
+  </header>
+  <main class="container" id="main">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
