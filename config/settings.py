@@ -17,7 +17,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
-INSTALLED_APPS = ["django.contrib.staticfiles", "config.db", "web"]
+INSTALLED_APPS = ["django.contrib.staticfiles", "config.db", "modules.accounts", "web"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -31,6 +31,8 @@ TEMPLATES = [
 LANGUAGE_CODE = "ru"
 USE_TZ = True
 STATIC_URL = "/static/"
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+PASSWORD_HASHERS = ["django.contrib.auth.hashers.BCryptSHA256PasswordHasher"]
 
 if "POSTGRES_DB" in os.environ:
     DATABASES = {

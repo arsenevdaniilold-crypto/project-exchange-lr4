@@ -1,0 +1,48 @@
+"""Операции хранения учётных записей без открытых паролей и токенов."""
+
+import hashlib
+import secrets
+
+from django.contrib.auth.hashers import make_password
+from django.db.models import Value
+from django.db.models.functions import Lower
+
+from modules.accounts.models import EmailToken, LoginLog, UserAccount, UserSession
+
+
+def create_account(*, email, password, full_name, pd_consent_at, **directory):
+    return UserAccount.objects.create(
+        email=email.strip().lower(),
+        full_name=full_name,
+        password_hash=make_password(password),
+        pd_consent_at=pd_consent_at,
+        **directory,
+    )
+
+
+def find_account(email):
+    return UserAccount.objects.alias(normalized_email=Lower("email")).filter(
+        normalized_email=Lower(Value(email.strip())),
+    ).first()
+
+
+def token_digest(token):
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def issue_email_token(*, user, purpose, expires_at):
+    token = secrets.token_urlsafe(32)
+    record = EmailToken.objects.create(
+        user=user, purpose=purpose, token_hash=token_digest(token), expires_at=expires_at,
+    )
+    return record, token
+
+
+def issue_session(*, user, ip):
+    token = secrets.token_urlsafe(32)
+    record = UserSession.objects.create(user=user, ip=ip, token_hash=token_digest(token))
+    return record, token
+
+
+def record_login(*, user, ip, success):
+    return LoginLog.objects.create(user=user, ip=ip, success=success)
