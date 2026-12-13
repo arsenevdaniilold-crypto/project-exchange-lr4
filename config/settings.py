@@ -17,7 +17,13 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
-INSTALLED_APPS = ["django.contrib.staticfiles", "config.db", "modules.accounts", "web"]
+INSTALLED_APPS = [
+    "django.contrib.staticfiles",
+    "config.db",
+    "modules.accounts",
+    "modules.access",
+    "web",
+]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
