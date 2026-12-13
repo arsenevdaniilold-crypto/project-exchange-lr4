@@ -1,6 +1,6 @@
 """Операции хранения подразделений, групп и ролей."""
 
-from django.db.models import Q
+from django.db.models import Exists, Q
 
 from modules.access.models import Department, DepartmentLevel, StudyGroup, UserRole
 
@@ -22,8 +22,9 @@ def assign_role(*, user, role, department=None, granted_by=None):
 def roles_covering(department_id):
     scope = Q(department_id__isnull=True)
     if department_id is not None:
-        ancestors = Department.objects.filter(pk=department_id).values_list("pk", "parent_id", "parent__parent_id").first()
-        if ancestors is None:
-            return UserRole.objects.none()
-        scope |= Q(department_id__in=[value for value in ancestors if value is not None])
+        target = Department.objects.filter(pk=department_id)
+        scope |= Q(department_id__in=target.values("pk"))
+        scope |= Q(department_id__in=target.values("parent_id"))
+        scope |= Q(department_id__in=target.values("parent__parent_id"))
+        scope &= Q(Exists(target))
     return UserRole.objects.filter(scope)

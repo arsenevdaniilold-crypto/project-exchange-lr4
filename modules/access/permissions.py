@@ -9,7 +9,8 @@ def has_role(user_id, role, department_id):
 
 
 def is_moderator(user_id, department_id):
-    return has_role(user_id, Role.MODERATOR, department_id)
+    """Проверить полномочие модерации по ДП-04."""
+    return roles_covering(department_id).filter(user_id=user_id, role__in=(Role.MODERATOR, Role.ADMIN)).exists()
 
 
 def can_see_report(user_id, department_id):
