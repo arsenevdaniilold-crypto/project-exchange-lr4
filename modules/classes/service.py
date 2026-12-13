@@ -20,6 +20,13 @@ def is_student_of(user_id, class_id):
     ).exists()
 
 
+def find_class_for_student(user_id, class_id, *, lock=False):
+    classroom = repository.find_class(class_id, lock=lock)
+    if classroom is not None and is_student_of(user_id, class_id):
+        return classroom
+    return None
+
+
 def is_teacher_of(user_id, class_id):
     membership = repository.memberships_of(user_id).filter(
         study_class_id=class_id, member_role=MembershipRole.TEACHER,

@@ -18,6 +18,12 @@ class SignInForm(forms.Form):
 
 
 @sensitive_variables()
+def request_account(request):
+    session = authentication.current_session(request.COOKIES.get(settings.SESSION_COOKIE_NAME))
+    return session.user if session else None
+
+
+@sensitive_variables()
 @require_http_methods(["GET", "POST"])
 @sensitive_post_parameters("email", "password")
 def sign_in(request):

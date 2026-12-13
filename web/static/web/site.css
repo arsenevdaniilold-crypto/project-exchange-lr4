@@ -65,7 +65,7 @@ p {
   max-width: 58ch;
 }
 
-button, input, select {
+button, input, select, textarea {
   font: inherit;
 }
 
@@ -78,7 +78,7 @@ button, input, select {
   margin-bottom: .25rem;
 }
 
-.account-form input, .account-form select {
+.account-form input, .account-form select, .account-form textarea {
   width: 100%;
   padding: .6rem .75rem;
   border: 1px solid #6d8078;

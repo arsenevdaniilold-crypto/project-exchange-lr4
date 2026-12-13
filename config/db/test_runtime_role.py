@@ -15,6 +15,7 @@ class RuntimeRoleTest(TestCase):
             "password": os.environ["LR4_RUNTIME_DB_PASSWORD"],
         }
         cases = [
+            ("public.django_migrations", "SELECT", "INSERT, UPDATE, DELETE, TRUNCATE"),
             ("accounts.login_log", "SELECT, INSERT", "UPDATE, DELETE, TRUNCATE"),
             ("audit.audit_log", "SELECT, INSERT", "UPDATE, DELETE, TRUNCATE"),
         ]

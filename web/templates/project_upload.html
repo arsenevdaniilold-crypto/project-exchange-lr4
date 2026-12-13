@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Загрузка проекта · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Загрузить проект</h1>
+  <p><a href="{% url 'cabinet' %}">Личный кабинет</a></p>
+  {% if form.errors and not memberships %}
+    <p class="form-error" role="alert">Проверьте данные загрузки.</p>
+  {% endif %}
+  {% if memberships %}
+    <form method="post" enctype="multipart/form-data" class="account-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Отправить на модерацию</button>
+    </form>
+  {% else %}
+    <p>Попросите преподавателя добавить вас в класс, чтобы отправить проект.</p>
+    <p><a href="{% url 'class_list' %}">Мои классы</a></p>
+  {% endif %}
+</section>
+{% endblock %}

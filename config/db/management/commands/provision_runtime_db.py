@@ -43,6 +43,8 @@ class Command(BaseCommand):
                 ),
             )
             cursor.execute(sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(sql.Identifier(database), name))
+            cursor.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(name))
+            cursor.execute(sql.SQL("GRANT SELECT ON TABLE public.django_migrations TO {}").format(name))
             for schema_name in SCHEMAS:
                 schema = sql.Identifier(schema_name)
                 cursor.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(schema, name))
