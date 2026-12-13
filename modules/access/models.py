@@ -2,6 +2,7 @@
 
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 from django.utils import timezone
 
 
@@ -40,11 +41,12 @@ class Department(models.Model):
 
 class StudyGroup(models.Model):
     name = models.CharField(max_length=80)
-    ad_dn = models.CharField(max_length=512, unique=True)
+    ad_dn = models.CharField(max_length=512)
     department = models.ForeignKey(Department, on_delete=models.PROTECT)
 
     class Meta:
         db_table = 'access_control"."study_group'
+        constraints = [models.UniqueConstraint(Lower("ad_dn"), name="study_group_ad_dn_ci")]
 
 
 class UserRole(models.Model):
