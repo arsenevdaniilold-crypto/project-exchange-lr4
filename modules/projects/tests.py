@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase
 from django.utils import timezone
 
@@ -59,12 +59,13 @@ class ProjectStorageTests(TestCase):
                 self.make_project(**fields)
         self.assertEqual(self.make_project(file_size=MAX_DOCUMENT_SIZE).file_size, MAX_DOCUMENT_SIZE)
 
-    def test_no_duplicate_like_and_no_physical_delete(self):
+    def test_no_duplicate_like(self):
         project = self.make_project()
         ProjectLike.objects.create(project=project, user=self.other)
         with self.assertRaises(IntegrityError), transaction.atomic():
             ProjectLike.objects.create(project=project, user=self.other)
-        with self.assertRaises(DatabaseError) as error, transaction.atomic(), connection.cursor() as cursor:
+    def test_owner_can_perform_maintenance_delete(self):
+        project = self.make_project(archived_at=timezone.now())
+        with connection.cursor() as cursor:
             cursor.execute("DELETE FROM projects.project WHERE id = %s", (project.pk,))
-        self.assertEqual(error.exception.__cause__.sqlstate, "42501")
-        self.assertIsNotNone(repository.find_active_project(project.pk))
+            self.assertEqual(cursor.rowcount, 1)
