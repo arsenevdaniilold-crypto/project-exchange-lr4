@@ -1,7 +1,6 @@
 """Страницы классов и операции над составом."""
 
 from django import forms
-from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -10,8 +9,8 @@ from django.views.decorators.http import require_http_methods, require_safe
 
 from modules.access import permissions, users
 from modules.access.models import Role
-from modules.accounts import authentication
 from modules.classes import management_service, repository, service
+from web.auth_views import request_account
 
 
 class ClassForm(forms.Form):
@@ -29,12 +28,6 @@ class GroupForm(forms.Form):
 
 class RemovalForm(forms.Form):
     student_id = forms.IntegerField(min_value=1)
-
-
-@sensitive_variables()
-def request_account(request):
-    session = authentication.current_session(request.COOKIES.get(settings.SESSION_COOKIE_NAME))
-    return session.user if session else None
 
 
 @require_safe

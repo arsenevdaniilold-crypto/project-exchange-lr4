@@ -42,6 +42,7 @@ LANGUAGE_CODE = "ru"
 TIME_ZONE = os.environ.get("DJANGO_TIME_ZONE", "Asia/Yekaterinburg")
 USE_TZ = True
 PROJECT_UPLOAD_DAILY_LIMIT = 500
+FILE_UPLOAD_MAX_MEMORY_SIZE = 256 * 1024
 STATIC_URL = "/static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.BCryptSHA256PasswordHasher"]

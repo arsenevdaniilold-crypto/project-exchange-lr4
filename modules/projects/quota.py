@@ -16,16 +16,29 @@ class DailyUploadLimitReached(Exception):
 
 
 @contextmanager
-def reserve_daily_upload():
-    """Получить время новой записи, сохранив её до выхода из контекста."""
+def upload_lock(*, timeout=None):
+    """Дождаться завершения другой транзакции загрузки."""
     with transaction.atomic():
         with connection.cursor() as cursor:
+            if timeout is not None:
+                cursor.execute("SELECT set_config('lock_timeout', %s, true)", (timeout,))
             cursor.execute("SELECT pg_advisory_xact_lock(%s, %s)", (14038, 64))
+        yield
+
+
+@contextmanager
+def reserve_daily_upload():
+    """Получить время новой записи, сохранив её до выхода из контекста."""
+    with upload_lock():
         created_at = timezone.now()
-        server_zone = timezone.get_default_timezone()
-        upload_day = timezone.localdate(created_at, server_zone)
-        start = datetime.combine(upload_day, time.min, tzinfo=server_zone)
-        end = datetime.combine(upload_day + timedelta(days=1), time.min, tzinfo=server_zone)
-        if count_uploads_between(start, end) >= settings.PROJECT_UPLOAD_DAILY_LIMIT:
-            raise DailyUploadLimitReached()
+        check_daily_upload(created_at)
         yield created_at
+
+
+def check_daily_upload(at=None):
+    server_zone = timezone.get_default_timezone()
+    upload_day = timezone.localdate(at or timezone.now(), server_zone)
+    start = datetime.combine(upload_day, time.min, tzinfo=server_zone)
+    end = datetime.combine(upload_day + timedelta(days=1), time.min, tzinfo=server_zone)
+    if count_uploads_between(start, end) >= settings.PROJECT_UPLOAD_DAILY_LIMIT:
+        raise DailyUploadLimitReached()

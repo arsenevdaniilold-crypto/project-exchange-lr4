@@ -41,6 +41,7 @@
     </ul>
   {% else %}
     <p>Вы участвуете в классе как студент.</p>
+    <p><a href="{% url 'project_upload' %}">Загрузить проект</a></p>
   {% endif %}
 </section>
 {% endblock %}
