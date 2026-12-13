@@ -2,6 +2,7 @@ import os
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
 from typing import BinaryIO, Protocol
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import boto3
@@ -20,7 +21,8 @@ class ObjectNotFound(Exception):
 
 
 class IFileStorage(Protocol):
-    def put(self, key: str, stream: BinaryIO) -> None: ...
+    def put(self, key: str, stream: BinaryIO) -> None:
+        """Сохранить содержимое потока с поддержкой seek() и tell()."""
 
     def get(self, key: str) -> AbstractContextManager[BinaryIO]: ...
 
@@ -34,11 +36,11 @@ def new_file_key() -> str:
 
 
 @contextmanager
-def translate_s3_errors():
+def translate_s3_errors(*, reading=False):
     try:
         yield
     except ClientError as error:
-        if error.response.get("Error", {}).get("Code") in {"NoSuchKey", "NotFound", "404"}:
+        if reading and error.response.get("Error", {}).get("Code") in {"NoSuchKey", "NotFound", "404"}:
             raise ObjectNotFound("Файл не найден.") from error
         raise StorageUnavailable() from error
     except BotoCoreError as error:
@@ -56,7 +58,7 @@ class S3Storage:
 
     @contextmanager
     def get(self, key: str):
-        with translate_s3_errors():
+        with translate_s3_errors(reading=True):
             body = self._client.get_object(Bucket=self._bucket, Key=key)["Body"]
             try:
                 yield body
@@ -81,6 +83,13 @@ def storage_from_environment() -> IFileStorage:
     if not all(values):
         raise StorageUnavailable()
     endpoint, access_key, secret_key, bucket = values
+    try:
+        address = urlsplit(endpoint)
+        if address.scheme not in {"http", "https"} or not address.hostname or address.username is not None:
+            raise StorageUnavailable()
+        address.port
+    except ValueError as error:
+        raise StorageUnavailable() from error
     with translate_s3_errors():
         client = boto3.client(
             "s3",

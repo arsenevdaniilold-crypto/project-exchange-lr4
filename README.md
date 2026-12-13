@@ -42,8 +42,10 @@ docker compose up -d --wait db
 $env:S3_ACCESS_KEY = "lr4-local"
 $env:S3_SECRET_KEY = (& .\.venv\Scripts\python.exe -c "from secrets import token_urlsafe; print(token_urlsafe(36))")
 $env:S3_BUCKET = "lr4-projects"
-$env:S3_ENDPOINT = "http://127.0.0.1:58333"
+$env:S3_PORT = "58333"
+$env:S3_ENDPOINT = "http://127.0.0.1:$env:S3_PORT"
 docker compose -f compose.storage.yaml up -d
+Test-NetConnection 127.0.0.1 -Port $env:S3_PORT
 ```
 
-Для проверки после запуска сервиса выполните `$env:TEST_LOCAL_S3 = "1"`, затем `python -m unittest integrations.storage.test_s3` в активированном окружении проекта.
+Дождитесь `TcpTestSucceeded: True`. Для проверки выполните `$env:TEST_LOCAL_S3 = "1"`, затем `.\.venv\Scripts\python.exe -m unittest integrations.storage.test_s3`.
