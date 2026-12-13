@@ -11,7 +11,18 @@
   <header class="site-header">
     <div class="container header-content">
       <a class="brand" href="{% url 'home' %}">Учебные проекты</a>
-      {% block navigation %}{% endblock %}
+      {% block navigation %}
+      <nav aria-label="Учётная запись">
+        {% if account %}
+          <form method="post" action="{% url 'sign_out' %}">
+            {% csrf_token %}
+            <button type="submit">Выйти</button>
+          </form>
+        {% else %}
+          <a href="{% url 'cabinet' %}">Личный кабинет</a>
+        {% endif %}
+      </nav>
+      {% endblock %}
     </div>
   </header>
   <main class="container" id="main">

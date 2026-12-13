@@ -20,8 +20,9 @@ def create_account(*, email, password, full_name, pd_consent_at, **directory):
     )
 
 
-def find_account(email):
-    return UserAccount.objects.alias(normalized_email=Lower("email")).filter(
+def find_account(email, *, lock=False):
+    accounts = UserAccount.objects.select_for_update() if lock else UserAccount.objects
+    return accounts.alias(normalized_email=Lower("email")).filter(
         normalized_email=Lower(Value(email.strip())),
     ).first()
 
@@ -42,6 +43,12 @@ def issue_session(*, user, ip):
     token = secrets.token_urlsafe(32)
     record = UserSession.objects.create(user=user, ip=ip, token_hash=token_digest(token))
     return record, token
+
+
+def find_session(token):
+    return UserSession.objects.select_related("user").filter(
+        token_hash=token_digest(token), ended_at__isnull=True,
+    ).first()
 
 
 def record_login(*, user, ip, success):

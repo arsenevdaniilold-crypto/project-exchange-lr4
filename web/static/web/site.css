@@ -64,3 +64,36 @@ h1 {
 p {
   max-width: 58ch;
 }
+
+button, input {
+  font: inherit;
+}
+
+.account-form {
+  max-width: 28rem;
+}
+
+.account-form label {
+  display: block;
+  margin-bottom: .25rem;
+}
+
+.account-form input {
+  width: 100%;
+  padding: .6rem .75rem;
+  border: 1px solid #6d8078;
+  border-radius: .3rem;
+}
+
+button {
+  padding: .5rem 1rem;
+  border: 1px solid #0c5845;
+  border-radius: .35rem;
+  color: #fff;
+  background: #0c5845;
+  cursor: pointer;
+}
+
+.form-error {
+  color: #8d2416;
+}

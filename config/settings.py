@@ -39,6 +39,7 @@ USE_TZ = True
 STATIC_URL = "/static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.BCryptSHA256PasswordHasher"]
+SESSION_COOKIE_NAME = "projects_session"
 
 if "POSTGRES_DB" in os.environ:
     DATABASES = {
