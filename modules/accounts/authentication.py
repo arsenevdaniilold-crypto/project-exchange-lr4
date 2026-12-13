@@ -27,8 +27,8 @@ class SignInResult:
     error: str | None = None
 
 
+@sensitive_variables()
 @transaction.atomic
-@sensitive_variables("email", "password", "token")
 def sign_in(email, password, ip):
     account = repository.find_account(email, lock=True)
     if account is None or not account.password_hash:
@@ -46,7 +46,7 @@ def sign_in(email, password, ip):
     return SignInResult(token=token)
 
 
-@sensitive_variables("token")
+@sensitive_variables()
 def current_session(token):
     if not token or not SESSION_TOKEN.fullmatch(token):
         return None
@@ -60,6 +60,7 @@ def record_invalid_attempt(ip):
     repository.record_login(user=None, ip=ip, success=False)
 
 
+@sensitive_variables()
 def sign_out(session):
     session.ended_at = timezone.now()
     session.save(update_fields=["ended_at"])

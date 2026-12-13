@@ -1,10 +1,15 @@
 """Сценарии приёмки входа TASK-020 на PostgreSQL."""
 
+from secrets import token_urlsafe
+from sys import exc_info
+from unittest.mock import patch
+
 from django.conf import settings
 from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils import timezone
-from django.views.debug import SafeExceptionReporterFilter
+from django.views.debug import ExceptionReporter, SafeExceptionReporterFilter
+from django.views.decorators.debug import sensitive_variables
 
 from modules.accounts import authentication, repository
 from modules.accounts.models import AccountStatus, LoginLog, UserSession
@@ -87,3 +92,21 @@ class SignInTests(TestCase):
         self.assertEqual(post["email"], filter_.cleansed_substitute)
         self.assertEqual(post["password"], filter_.cleansed_substitute)
         self.assertEqual(filter_.get_safe_cookies(request)[settings.SESSION_COOKIE_NAME], filter_.cleansed_substitute)
+
+    def test_full_error_report_does_not_show_login_arguments(self):
+        test_email, test_password = f"{token_urlsafe(12)}@example.test", token_urlsafe(24)
+        request = RequestFactory().post(reverse("sign_in"), {"email": test_email, "password": test_password})
+        request.META["REMOTE_ADDR"] = "127.0.0.1"
+
+        @sensitive_variables()
+        def capture_error_report():
+            try:
+                auth_views.sign_in(request)
+            except RuntimeError:
+                return ExceptionReporter(request, *exc_info()).get_traceback_html()
+            self.fail("Ожидался искусственный сбой репозитория.")
+
+        with patch.object(repository, "find_account", side_effect=RuntimeError("test database failure")):
+            report = capture_error_report()
+        self.assertNotIn(test_email, report)
+        self.assertNotIn(test_password, report)

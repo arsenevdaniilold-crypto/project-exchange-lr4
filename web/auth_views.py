@@ -17,9 +17,9 @@ class SignInForm(forms.Form):
     )
 
 
+@sensitive_variables()
 @require_http_methods(["GET", "POST"])
 @sensitive_post_parameters("email", "password")
-@sensitive_variables("form", "result", "response")
 def sign_in(request):
     form = SignInForm(request.POST if request.method == "POST" else None)
     error = None
@@ -41,6 +41,7 @@ def sign_in(request):
     return render(request, "sign_in.html", {"form": form, "error": error})
 
 
+@sensitive_variables()
 @require_safe
 def cabinet(request):
     session = authentication.current_session(request.COOKIES.get(settings.SESSION_COOKIE_NAME))
@@ -49,6 +50,7 @@ def cabinet(request):
     return render(request, "cabinet.html", {"account": session.user})
 
 
+@sensitive_variables()
 @require_POST
 def sign_out(request):
     session = authentication.current_session(request.COOKIES.get(settings.SESSION_COOKIE_NAME))
