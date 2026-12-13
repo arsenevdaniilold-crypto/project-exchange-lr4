@@ -2,6 +2,7 @@
 
 from pathlib import PurePath
 from typing import BinaryIO
+from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
 
 from olefile import OleFileIO
@@ -11,10 +12,17 @@ MAX_DOCUMENT_SIZE = 15 * 1024 * 1024
 OLE_SIGNATURE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 ZIP_SIGNATURE = b"PK\x03\x04"
 OPEN_XML_DOCUMENTS = {
-    ".docx": "word/document.xml",
-    ".xlsx": "xl/workbook.xml",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml",
 }
 ALLOWED_EXTENSIONS = {".doc", ".xls", *OPEN_XML_DOCUMENTS}
+CONTENTS_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
+RELATIONSHIPS_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
+OFFICE_RELATIONSHIPS = {
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument",
+    "http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument",
+}
+MAX_METADATA_SIZE = 256 * 1024
 
 
 class UploadValidationError(ValueError):
@@ -48,27 +56,41 @@ def validate_document(name: str, stream: BinaryIO) -> None:
 def _is_open_xml(stream: BinaryIO, extension: str) -> bool:
     try:
         with ZipFile(stream) as archive:
-            entries = set(archive.namelist())
-            required = {"[Content_Types].xml", "_rels/.rels", OPEN_XML_DOCUMENTS[extension]}
-            return required <= entries
-    except (BadZipFile, OSError):
+            relationships = _metadata(archive, "_rels/.rels")
+            content_types = _metadata(archive, "[Content_Types].xml")
+            document_parts = [
+                node for node in relationships.findall(f"{{{RELATIONSHIPS_NS}}}Relationship")
+                if node.get("Type") in OFFICE_RELATIONSHIPS
+            ]
+            if len(document_parts) != 1 or document_parts[0].get("TargetMode") == "External":
+                return False
+            target = document_parts[0].attrib["Target"].lstrip("/")
+            archive.getinfo(target)
+            return any(
+                node.get("PartName") == f"/{target}" and node.get("ContentType") == OPEN_XML_DOCUMENTS[extension]
+                for node in content_types.findall(f"{{{CONTENTS_NS}}}Override")
+            )
+    except (BadZipFile, ElementTree.ParseError, KeyError, OSError, ValueError, RuntimeError):
         return False
+
+
+def _metadata(archive: ZipFile, name: str) -> ElementTree.Element:
+    entry = archive.getinfo(name)
+    if entry.file_size > MAX_METADATA_SIZE:
+        raise ValueError("Слишком большой файл описания Office.")
+    data = archive.read(entry)
+    if b"<!DOCTYPE" in data.upper():
+        raise ValueError("Недопустимое описание Office.")
+    return ElementTree.fromstring(data)
 
 
 def _is_office_binary(stream: BinaryIO, extension: str) -> bool:
     try:
         with OleFileIO(stream) as document:
-            if extension == ".doc":
-                return document.exists("WordDocument") and _word_signature(document)
-            for name in ("Workbook", "Book"):
-                if document.exists(name):
-                    with document.openstream(name) as workbook:
-                        return workbook.read(2) in (b"\x09\x08", b"\x09\x04", b"\x09\x02", b"\x09\x00")
-            return False
-    except (OSError, ValueError):
+            # Use directory entries without loading WordDocument or Workbook into memory.
+            streams = {parts[0] for parts in document.listdir() if len(parts) == 1}
+            has_word = "WordDocument" in streams and bool({"0Table", "1Table"} & streams)
+            has_excel = bool({"Workbook", "Book"} & streams)
+            return has_word and not has_excel if extension == ".doc" else has_excel and not has_word
+    except (OSError, TypeError, ValueError):
         return False
-
-
-def _word_signature(document: OleFileIO) -> bool:
-    with document.openstream("WordDocument") as word:
-        return word.read(2) == b"\xec\xa5"

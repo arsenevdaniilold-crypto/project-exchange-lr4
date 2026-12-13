@@ -4,6 +4,7 @@ from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryFile
 from unittest import TestCase
+from zipfile import ZipFile
 
 from common.uploads import MAX_DOCUMENT_SIZE, UploadValidationError, validate_document
 
@@ -33,6 +34,17 @@ class UploadValidationTests(TestCase):
     def test_rejects_corrupted_archive(self):
         with self.assertRaisesRegex(UploadValidationError, "не соответствует"):
             validate_document("work.docx", BytesIO(b"PK\x03\x04incomplete"))
+
+    def test_rejects_word_template_renamed_to_docx(self):
+        template = BytesIO()
+        with ZipFile(FIXTURES / "sample.docx") as document, ZipFile(template, "w") as archive:
+            for entry in document.infolist():
+                data = document.read(entry)
+                if entry.filename == "[Content_Types].xml":
+                    data = data.replace(b"wordprocessingml.document.main+xml", b"wordprocessingml.template.main+xml")
+                archive.writestr(entry.filename, data)
+        with self.assertRaisesRegex(UploadValidationError, "не соответствует"):
+            validate_document("renamed.docx", template)
 
     def test_rejects_large_file_before_inspecting_content(self):
         with TemporaryFile() as stream:
