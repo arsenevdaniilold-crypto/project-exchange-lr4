@@ -41,13 +41,34 @@ class ProjectModerationApiTests(TestCase):
         with self.assertRaises(projects.ProjectChanged):
             projects.change_status(**fields, expected_status=ProjectStatus.PENDING, status=ProjectStatus.APPROVED)
         with self.assertRaises(ValidationError):
-            projects.change_status(**fields, expected_status=ProjectStatus.REJECTED, status=ProjectStatus.APPROVED)
-        with self.assertRaises(ValidationError):
             projects.change_status(**fields, expected_status=ProjectStatus.APPROVED, status=ProjectStatus.WITHDRAWN)
         Project.objects.filter(pk=project.pk).update(archived_at=timezone.now())
         with self.assertRaises(projects.ProjectChanged):
             projects.change_status(**fields, expected_status=ProjectStatus.APPROVED,
                                    status=ProjectStatus.WITHDRAWN, reason="Причина снятия")
+
+    def test_rejection_withdrawal_and_outer_rollback(self):
+        author, _, project = create_fixture()
+        fields = {"project_id": project.pk, "moderator_id": author.pk}
+        with self.assertRaises(RuntimeError), transaction.atomic():
+            projects.change_status(**fields, expected_status=ProjectStatus.PENDING,
+                                   status=ProjectStatus.REJECTED, reason="Требуется доработка.")
+            raise RuntimeError("Искусственный откат.")
+        project.refresh_from_db()
+        self.assertEqual(project.status, ProjectStatus.PENDING)
+        projects.change_status(**fields, expected_status=ProjectStatus.PENDING,
+                               status=ProjectStatus.REJECTED, reason="Требуется доработка.")
+        project.refresh_from_db()
+        self.assertEqual(project.status, ProjectStatus.REJECTED)
+        with self.assertRaises(ValidationError):
+            projects.change_status(**fields, expected_status=ProjectStatus.REJECTED, status=ProjectStatus.APPROVED)
+        author, _, published = create_fixture()
+        fields = {"project_id": published.pk, "moderator_id": author.pk}
+        projects.change_status(**fields, expected_status=ProjectStatus.PENDING, status=ProjectStatus.APPROVED)
+        projects.change_status(**fields, expected_status=ProjectStatus.APPROVED,
+                               status=ProjectStatus.WITHDRAWN, reason="Причина снятия.")
+        published.refresh_from_db()
+        self.assertEqual((published.status, published.status_reason), (ProjectStatus.WITHDRAWN, "Причина снятия."))
 
     def test_updates_rating_mark_comment_and_assignee(self):
         author, _, project = create_fixture()
