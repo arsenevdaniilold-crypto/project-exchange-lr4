@@ -1,6 +1,8 @@
 """Доступ к таблицам проектов с общим фильтром активных записей."""
 
-from .models import Comment, Project, ProjectStatus, Subject
+from django.db.models import Count, Q
+
+from .models import Comment, Project, ProjectLike, ProjectStatus, Subject
 
 
 def subjects():
@@ -13,6 +15,22 @@ def active_projects():
 
 def published_projects():
     return active_projects().filter(status=ProjectStatus.APPROVED)
+
+
+def projects_by_author(user_id):
+    return active_projects().filter(author_id=user_id).annotate(
+        comment_count=Count("comment", filter=Q(comment__is_grade_feedback=False), distinct=True),
+        like_count=Count("projectlike__user_id", distinct=True),
+    ).order_by("-created_at", "-pk")
+
+
+def author_activity(user_id):
+    return {
+        "projects": active_projects().filter(author_id=user_id).count(),
+        "comments": Comment.objects.filter(author_id=user_id, project__archived_at__isnull=True,
+                                          is_grade_feedback=False).count(),
+        "likes": ProjectLike.objects.filter(user_id=user_id, project__archived_at__isnull=True).count(),
+    }
 
 
 def pending_projects(class_ids):
