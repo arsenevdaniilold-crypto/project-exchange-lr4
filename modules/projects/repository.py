@@ -39,4 +39,8 @@ def count_uploads_between(start, end):
 
 
 def project_comments(project_id):
-    return Comment.objects.filter(project_id=project_id).order_by("created_at", "id")
+    return Comment.objects.filter(project_id=project_id, is_grade_feedback=False).order_by("created_at", "id")
+
+
+def grade_feedback_bodies(comment_ids):
+    return dict(Comment.objects.filter(pk__in=comment_ids, is_grade_feedback=True).values_list("pk", "body"))

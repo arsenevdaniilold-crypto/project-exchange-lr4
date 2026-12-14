@@ -21,6 +21,17 @@ def create_grade(*, project_id, author_id, value, kind, comment_id=None):
     )
 
 
+def save_grade(grade, *, value, comment_id):
+    grade.value = value
+    grade.comment_id = comment_id
+    grade.save(update_fields=["value", "comment"])
+    return grade
+
+
+def grades_for_projects(project_ids):
+    return Grade.objects.filter(project_id__in=project_ids).order_by("created_at", "id")
+
+
 def get_setting(key):
     return SystemSetting.objects.get(pk=key).value
 

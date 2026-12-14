@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Оценка не сохранена · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Оценка не сохранена</h1>
+  {{ form.errors }}
+  <p><a href="{% url 'project_detail' project_id %}">Вернуться к проекту</a></p>
+</section>
+{% endblock %}

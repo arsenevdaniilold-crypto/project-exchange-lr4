@@ -78,6 +78,7 @@ class Comment(models.Model):
     project = models.ForeignKey(Project, on_delete=models.PROTECT)
     author = models.ForeignKey("accounts.UserAccount", on_delete=models.PROTECT)
     body = models.TextField()
+    is_grade_feedback = models.BooleanField(default=False)
     created_at = models.DateTimeField(default=timezone.now)
 
     class Meta:

@@ -10,10 +10,28 @@
     {% if project.status_reason and show_status_reason %}
       <dt>Причина</dt><dd>{{ project.status_reason }}</dd>
     {% endif %}
-    <dt>Рейтинг</dt><dd>{{ project.rating|default_if_none:"Пока нет оценок" }}</dd>
+    <dt>Рейтинг</dt><dd>{% if show_rating %}{{ project.rating|default_if_none:"Пока нет оценок" }}{% else %}Недостаточно оценок для показа{% endif %}</dd>
   </dl>
   <p>{{ project.description|linebreaksbr }}</p>
   <p><a href="{% url 'project_download' project.pk %}">Скачать файл проекта</a></p>
+  {% if grade_form %}
+    <h2>Оценить проект</h2>
+    <form method="post" action="{% url 'project_grade' project.pk %}" class="account-form">
+      {% csrf_token %}
+      {{ grade_form.as_p }}
+      <button type="submit">Сохранить оценку</button>
+    </form>
+  {% endif %}
+  {% if received_grades %}
+    <h2>Полученные оценки</h2>
+    <ul>
+      {% for grade in received_grades %}
+        <li>{{ grade.kind }} — {{ grade.value }} из 5
+          {% if grade.feedback %}<p>{{ grade.feedback|linebreaksbr }}</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
   <h2>Комментарии</h2>
   {% for comment in comments %}
     <article>
