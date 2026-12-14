@@ -57,14 +57,30 @@ def set_best_mark(project_id, mark):
         raise ProjectChanged
 
 
-@transaction.atomic
-def add_comment(project_id, author_id, body):
+def _comment_body(body):
     body = body.strip()
     if not body or len(body) > 2000:
         raise ValidationError("Комментарий должен содержать от 1 до 2000 символов.")
+    return body
+
+
+@transaction.atomic
+def add_comment(project_id, author_id, body, *, is_grade_feedback=False):
+    body = _comment_body(body)
     if get_for_update(project_id) is None:
         raise ProjectChanged
-    return Comment.objects.create(project_id=project_id, author_id=author_id, body=body)
+    return Comment.objects.create(
+        project_id=project_id, author_id=author_id, body=body, is_grade_feedback=is_grade_feedback,
+    )
+
+
+def update_grade_feedback(*, project_id, author_id, comment_id, body):
+    updated = Comment.objects.filter(
+        pk=comment_id, project_id=project_id, author_id=author_id,
+        is_grade_feedback=True, project__archived_at__isnull=True,
+    ).update(body=_comment_body(body))
+    if not updated:
+        raise ProjectChanged
 
 
 def reassign_moderator(previous_id, new_id):

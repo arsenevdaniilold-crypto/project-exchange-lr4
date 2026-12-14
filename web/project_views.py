@@ -7,9 +7,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from integrations.storage import ObjectNotFound, StorageUnavailable, storage_from_environment
+from modules.moderation import grading
 from modules.projects import repository
 from modules.projects.permissions import can_view_project
 from web.auth_views import request_account
+from web.grade_views import GradeForm
 
 
 class DownloadStream:
@@ -37,10 +39,15 @@ def project_detail(request, project_id):
     if account is None:
         return redirect("sign_in")
     project = _visible_project(account, project_id)
+    grade_form = None
+    if grading.can_grade(account.pk, project):
+        grade_form = GradeForm(initial=grading.draft_grade(account.pk, project.pk))
+    received = grading.received_grades(account.pk, [project.pk]) if project.author_id == account.pk else {}
     return render(request, "project_detail.html", {
         "account": account, "project": project,
         "show_status_reason": project.author_id == account.pk,
         "comments": repository.project_comments(project.pk),
+        "grade_form": grade_form, "received_grades": received.get(project.pk, []),
     })
 
 
