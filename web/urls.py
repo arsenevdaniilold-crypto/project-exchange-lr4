@@ -4,11 +4,13 @@ from django.urls import path
 
 from web import auth_views, class_views, comment_views, grade_views, moderation_views, project_upload_views, project_views, views
 from web.search_views import project_search
+from web.registration_views import register
 
 
 urlpatterns = [
     path("", views.home, name="home"),
     path("login/", auth_views.sign_in, name="sign_in"),
+    path("register/", register, name="register"),
     path("logout/", auth_views.sign_out, name="sign_out"),
     path("cabinet/", auth_views.cabinet, name="cabinet"),
     path("classes/", class_views.class_list, name="class_list"),

@@ -85,6 +85,10 @@ button, input, select, textarea {
   border-radius: .3rem;
 }
 
+.account-form input[type="checkbox"] {
+  width: auto;
+}
+
 button {
   padding: .5rem 1rem;
   border: 1px solid #0c5845;
