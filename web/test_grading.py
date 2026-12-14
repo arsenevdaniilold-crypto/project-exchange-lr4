@@ -1,7 +1,11 @@
 from decimal import Decimal
+from importlib import import_module
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.apps import apps
 from django.conf import settings
+from django.db import connection
 from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -13,6 +17,7 @@ from modules.accounts.repository import issue_session
 from modules.audit.models import AuditLog
 from modules.classes.models import ClassMember, MembershipRole
 from modules.moderation.models import Grade
+from modules.moderation.repository import create_grade
 from modules.moderation.test_storage import create_grade_fixture
 from modules.notifications.models import Notification
 from modules.projects.models import Comment, Project, ProjectStatus
@@ -55,6 +60,9 @@ class GradePageTest(TestCase):
         visitor_page = self.signed_in(self.visitor).get(self.detail_url)
         self.assertNotContains(visitor_page, "4 из 5")
         self.assertNotContains(visitor_page, "Разверните выводы.")
+        self.assertNotContains(visitor_page, "4,00")
+        self.assertContains(visitor_page, "Недостаточно оценок для показа")
+        self.assertContains(self.signed_in(self.other_teacher).get(self.detail_url), "Недостаточно оценок для показа")
         self.assertEqual(Notification.objects.filter(project=self.project, type="grade", recipient=self.author).count(), 1)
 
         teacher.post(self.grade_url, {"value": 5, "feedback": "Выводы уточнены."})
@@ -72,7 +80,7 @@ class GradePageTest(TestCase):
         Project.objects.filter(pk=self.project.pk).update(status=ProjectStatus.APPROVED)
         self.assertEqual(self.signed_in(self.other_teacher).post(self.grade_url, fields).status_code, 403)
         Project.objects.filter(pk=self.project.pk).update(archived_at=timezone.now())
-        self.assertEqual(teacher.post(self.grade_url, fields).status_code, 404)
+        self.assertContains(teacher.post(self.grade_url, fields), "Проект недоступен для оценки.", status_code=404)
         self.assertFalse(Grade.objects.exists())
 
     def test_rollback_covers_grade_feedback_rating_and_notification(self):
@@ -85,3 +93,14 @@ class GradePageTest(TestCase):
         self.assertFalse(Grade.objects.exists())
         self.assertFalse(Comment.objects.exists())
         self.assertFalse(Notification.objects.exists())
+
+    def test_existing_teacher_feedback_is_marked_private(self):
+        private = Comment.objects.create(project=self.project, author=self.teacher, body="Старый отзыв")
+        public = Comment.objects.create(project=self.project, author=self.visitor, body="Обсуждение проекта")
+        create_grade(project_id=self.project.pk, author_id=self.teacher.pk, value=4, kind="teacher", comment_id=private.pk)
+        migration = import_module("modules.projects.migrations.0005_mark_existing_teacher_feedback")
+        migration.mark_teacher_feedback(apps, SimpleNamespace(connection=connection))
+        private.refresh_from_db()
+        public.refresh_from_db()
+        self.assertTrue(private.is_grade_feedback)
+        self.assertFalse(public.is_grade_feedback)

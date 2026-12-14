@@ -48,6 +48,7 @@ def project_detail(request, project_id):
         "show_status_reason": project.author_id == account.pk,
         "comments": repository.project_comments(project.pk),
         "grade_form": grade_form, "received_grades": received.get(project.pk, []),
+        "show_rating": grading.can_view_rating(account.pk, project),
     })
 
 
