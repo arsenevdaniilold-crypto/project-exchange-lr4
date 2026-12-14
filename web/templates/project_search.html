@@ -11,9 +11,9 @@
   {% if page is not None %}
     <h2>Опубликованные проекты</h2>
     <ul>
-      {% for project, rating in entries %}
+      {% for project, rating, like_count in entries %}
         <li><a href="{% url 'project_detail' project.pk %}">{{ project.title }}</a>
-          <div>Автор №{{ project.author_id }} · Рейтинг: {{ rating|default_if_none:"—" }} · Отметки: {{ project.like_count }}</div>
+          <div>Автор №{{ project.author_id }} · Рейтинг: {{ rating|default_if_none:"—" }} · Отметки: {{ like_count }}</div>
         </li>
       {% empty %}
         <li>Опубликованных проектов по этому предмету пока нет.</li>

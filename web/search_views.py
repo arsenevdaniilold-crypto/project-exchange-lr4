@@ -5,7 +5,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
 from modules.moderation.grading import public_ratings
-from modules.projects.repository import published_by_subject, subjects
+from modules.projects.repository import project_like_counts, published_by_subject, subjects
 from web.auth_views import request_account
 
 
@@ -25,6 +25,9 @@ def project_search(request):
     if form.is_valid():
         subject_id = form.cleaned_data["subject"]
         page = Paginator(published_by_subject(subject_id), 20).get_page(request.GET.get("page"))
-        ratings = public_ratings([project.pk for project in page])
-        data.update(page=page, subject_id=subject_id, entries=[(project, ratings.get(project.pk)) for project in page])
+        project_ids = [project.pk for project in page]
+        ratings = public_ratings(project_ids)
+        likes = project_like_counts(project_ids)
+        data.update(page=page, subject_id=subject_id,
+                    entries=[(project, ratings.get(project.pk), likes.get(project.pk, 0)) for project in page])
     return render(request, "project_search.html", data)

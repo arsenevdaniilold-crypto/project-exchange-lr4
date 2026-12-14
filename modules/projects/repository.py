@@ -2,7 +2,7 @@
 
 from django.db.models import Count
 
-from .models import Comment, Project, ProjectStatus, Subject
+from .models import Comment, Project, ProjectLike, ProjectStatus, Subject
 
 
 def subjects():
@@ -18,9 +18,12 @@ def published_projects():
 
 
 def published_by_subject(subject_id):
-    return published_projects().filter(subject_id=subject_id).annotate(
-        like_count=Count("projectlike__user_id"),
-    ).order_by("-created_at", "-pk")
+    return published_projects().filter(subject_id=subject_id).order_by("-created_at", "-pk")
+
+
+def project_like_counts(project_ids):
+    rows = ProjectLike.objects.filter(project_id__in=project_ids).values("project_id").annotate(total=Count("user_id"))
+    return {row["project_id"]: row["total"] for row in rows}
 
 
 def pending_projects(class_ids):
