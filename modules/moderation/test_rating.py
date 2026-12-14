@@ -13,10 +13,10 @@ from .test_storage import create_grade_fixture
 
 
 class ProjectRatingTest(TestCase):
-    def add_grades(self, project_id, *values):
+    def add_grades(self, project_id, *values, kind=GradeKind.TEACHER):
         for value in values:
             grader = UserAccount.objects.create(pd_consent_at=timezone.now(), status="active")
-            create_grade(project_id=project_id, author_id=grader.pk, value=value, kind=GradeKind.TEACHER)
+            create_grade(project_id=project_id, author_id=grader.pk, value=value, kind=kind)
 
     def test_rounding_and_empty_project(self):
         _, _, first = create_grade_fixture()
@@ -24,7 +24,8 @@ class ProjectRatingTest(TestCase):
         self.assertIsNone(recalculate_rating(first.pk))
         first.refresh_from_db()
         self.assertIsNone(first.rating)
-        self.add_grades(first.pk, 4, 5)
+        self.add_grades(first.pk, 4)
+        self.add_grades(first.pk, 5, kind=GradeKind.REVIEW)
         self.add_grades(second.pk, 3, 4, 4)
         recalculate_rating(first.pk)
         recalculate_rating(second.pk)
