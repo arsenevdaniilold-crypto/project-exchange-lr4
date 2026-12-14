@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Регистрация · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Регистрация</h1>
+  {% if verified %}<p role="status">Данные формы проверены.</p>{% endif %}
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Зарегистрироваться</button>
+  </form>
+  <p><a href="{% url 'sign_in' %}">Войти в систему</a></p>
+</section>
+{% endblock %}
