@@ -15,6 +15,10 @@ def published_projects():
     return active_projects().filter(status=ProjectStatus.APPROVED)
 
 
+def pending_projects(class_ids):
+    return active_projects().filter(status=ProjectStatus.PENDING, study_class_id__in=class_ids).order_by("created_at", "id")
+
+
 def find_active_project(project_id, *, lock=False):
     projects = active_projects()
     if lock:

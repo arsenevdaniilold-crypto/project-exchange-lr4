@@ -19,18 +19,20 @@ def queue_email(*, to_address, template, data, notification_id=None):
         raise ValueError("Шаблон письма не зарегистрирован.")
     event = NotificationType(data["type"])
     return EmailOutbox.objects.create(
-        to_address=address, subject="Учебные проекты", body=str(event.label), notification_id=notification_id,
+        to_address=address, subject="Учебные проекты",
+        body=data.get("message") or str(event.label), notification_id=notification_id,
     )
 
 
 @sensitive_variables()
 @transaction.atomic
-def notify(*, recipient_id, kind, project_id=None):
+def notify(*, recipient_id, kind, project_id=None, message=""):
     event = NotificationType(kind)
     receiver = users.get_user(recipient_id)
     if receiver is None:
         raise ObjectDoesNotExist("Получатель уведомления отсутствует.")
     address = address_field.clean(receiver["email"], None)
-    notice = Notification.objects.create(recipient_id=recipient_id, type=event, project_id=project_id)
-    queue_email(to_address=address, template="notification", data={"type": event}, notification_id=notice.pk)
+    notice = Notification.objects.create(recipient_id=recipient_id, type=event, project_id=project_id, message=message)
+    queue_email(to_address=address, template="notification",
+                data={"type": event, "message": message}, notification_id=notice.pk)
     return notice

@@ -24,6 +24,14 @@ def student_ids(class_id):
     return ClassMember.objects.filter(study_class_id=class_id, member_role="student").values_list("user_id", flat=True)
 
 
+def class_ids_in(department_ids):
+    return list(StudyClass.objects.filter(department_id__in=department_ids).values_list("id", flat=True))
+
+
+def teacher_ids(class_id):
+    return ClassMember.objects.filter(study_class_id=class_id, member_role="teacher").values_list("user_id", flat=True)
+
+
 def enroll_student(*, study_class, user_id):
     return ClassMember.objects.get_or_create(
         study_class=study_class, user_id=user_id, defaults={"member_role": "student"},

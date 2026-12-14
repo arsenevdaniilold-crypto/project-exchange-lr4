@@ -24,6 +24,7 @@ class Notification(models.Model):
     recipient = models.ForeignKey("accounts.UserAccount", on_delete=models.PROTECT)
     type = models.CharField(max_length=15, choices=NotificationType)
     project = models.ForeignKey("projects.Project", on_delete=models.PROTECT, null=True)
+    message = models.CharField(max_length=1000, blank=True, default="")
     created_at = models.DateTimeField(default=timezone.now)
     is_read = models.BooleanField(default=False)
 

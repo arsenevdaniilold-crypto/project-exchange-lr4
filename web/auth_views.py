@@ -7,6 +7,7 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from modules.accounts import authentication
+from modules.moderation.decisions import moderation_department_ids
 
 
 class SignInForm(forms.Form):
@@ -53,7 +54,9 @@ def cabinet(request):
     session = authentication.current_session(request.COOKIES.get(settings.SESSION_COOKIE_NAME))
     if not session:
         return redirect("sign_in")
-    return render(request, "cabinet.html", {"account": session.user})
+    return render(request, "cabinet.html", {
+        "account": session.user, "can_moderate": bool(moderation_department_ids(session.user_id)),
+    })
 
 
 @sensitive_variables()
