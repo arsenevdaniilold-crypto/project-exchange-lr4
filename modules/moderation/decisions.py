@@ -56,9 +56,12 @@ def decide(*, moderator_id, project_id, status, reason=""):
     recipients = {project.author_id}
     if status == ProjectStatus.APPROVED:
         recipients.update(classes.get_teacher_ids(project.study_class_id))
+        message = f"Проект «{project.title}» одобрен."
+    else:
+        message = f"Проект «{project.title}» отклонён. Причина: {reason.strip()}"
     for recipient in users.get_active_users(recipients):
         if recipient["email"]:
-            notify(recipient_id=recipient["id"], kind=NotificationType.MODERATION, project_id=project.pk)
+            notify(recipient_id=recipient["id"], kind=NotificationType.MODERATION, project_id=project.pk, message=message)
     record(
         user_id=moderator_id, action="update", entity_type="project", entity_id=project.pk,
         old_value={"status": project.status, "moderator_id": project.moderator_id},

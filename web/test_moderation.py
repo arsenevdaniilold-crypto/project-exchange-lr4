@@ -1,4 +1,5 @@
 from uuid import uuid4
+from unittest.mock import patch
 
 from django.conf import settings
 from django.test import Client, TestCase
@@ -11,9 +12,10 @@ from modules.accounts.models import UserAccount
 from modules.accounts.repository import issue_session
 from modules.audit.models import AuditLog
 from modules.classes.models import ClassMember, MembershipRole, StudyClass
-from modules.notifications.models import Notification
+from modules.notifications.models import EmailOutbox, Notification
 from modules.projects.models import Project, ProjectStatus, Subject
 from modules.projects.repository import published_projects
+from modules.projects.moderation_api import ProjectChanged
 
 
 class ModerationPageTest(TestCase):
@@ -70,6 +72,13 @@ class ModerationPageTest(TestCase):
             set(Notification.objects.filter(project=self.project).values_list("recipient_id", flat=True)),
             {self.student.pk, self.teacher.pk},
         )
+        expected = "Проект «Учебный проект» одобрен."
+        self.assertEqual(list(Notification.objects.filter(project=self.project).values_list("message", flat=True)),
+                         [expected, expected])
+        self.assertSetEqual(
+            set(EmailOutbox.objects.filter(notification__project=self.project).values_list("to_address", "body")),
+            {(self.student.email, expected), (self.teacher.email, expected)},
+        )
         repeated = self.signed_in(self.second).post(self.item, {"decision": "rejected", "reason": "Причина"})
         self.assertContains(repeated, "Проект уже обработан", status_code=409)
         self.assertEqual(AuditLog.objects.filter(entity_type="project", entity_id=self.project.pk).count(), 1)
@@ -84,4 +93,17 @@ class ModerationPageTest(TestCase):
         self.assertEqual(self.project.status, ProjectStatus.REJECTED)
         author_page = self.signed_in(self.student).get(reverse("project_detail", args=[self.project.pk]))
         self.assertContains(author_page, "Уточните описание.")
-        self.assertEqual(Notification.objects.filter(project=self.project).count(), 1)
+        expected = "Проект «Учебный проект» отклонён. Причина: Уточните описание."
+        self.assertEqual(Notification.objects.get(project=self.project).message, expected)
+        self.assertEqual(EmailOutbox.objects.get(notification__project=self.project).body, expected)
+
+    def test_conflict_reloads_current_status_after_stale_initial_read(self):
+        def finish_other_decision(**kwargs):
+            Project.objects.filter(pk=self.project.pk).update(status=ProjectStatus.APPROVED)
+            raise ProjectChanged
+
+        with patch("web.moderation_views.decisions.decide", side_effect=finish_other_decision):
+            response = self.signed_in(self.reviewer).post(self.item, {"decision": "approved"})
+        self.assertContains(response, "Проект уже обработан", status_code=409)
+        self.assertContains(response, "Одобрен", status_code=409)
+        self.assertNotContains(response, 'name="decision"', status_code=409)

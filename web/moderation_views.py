@@ -49,6 +49,10 @@ def moderation_review(request, project_id):
         raise Http404 from None
     except ProjectChanged:
         form.add_error(None, "Проект уже обработан.")
+        try:
+            project = decisions.read_for_review(account.pk, project_id)
+        except ObjectDoesNotExist:
+            raise Http404 from None
         result = 409
     except ValidationError as invalid:
         form.add_error("reason", invalid)
