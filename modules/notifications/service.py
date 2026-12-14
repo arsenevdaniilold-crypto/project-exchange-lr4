@@ -6,6 +6,7 @@ from django.views.decorators.debug import sensitive_variables
 
 from modules.access import users
 
+from .mail_content import render_mail, seal
 from .models import EmailOutbox, Notification, NotificationType
 
 
@@ -15,12 +16,14 @@ address_field = EmailOutbox._meta.get_field("to_address")
 @sensitive_variables()
 def queue_email(*, to_address, template, data, notification_id=None):
     address = address_field.clean(to_address, None)
-    if template != "notification":
-        raise ValueError("Шаблон письма не зарегистрирован.")
-    event = NotificationType(data["type"])
+    if template == "notification":
+        template = NotificationType(data["type"]).value
+    content = render_mail(template, data)
+    encrypted = template in {"confirmation", "password_reset"}
     return EmailOutbox.objects.create(
-        to_address=address, subject="Учебные проекты",
-        body=data.get("message") or str(event.label), notification_id=notification_id,
+        to_address=address, subject=content.subject, is_encrypted=encrypted,
+        body=seal(content.text) if encrypted else content.text,
+        html_body=seal(content.html) if encrypted else content.html, notification_id=notification_id,
     )
 
 

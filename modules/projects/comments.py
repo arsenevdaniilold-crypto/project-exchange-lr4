@@ -29,7 +29,8 @@ def publish_comment(*, user_id, project_id, body):
     if user_id != project.author_id:
         author = users.get_user(project.author_id)
         if author and author["email"]:
-            notify(recipient_id=author["id"], kind=NotificationType.COMMENT, project_id=project_id)
+            notify(recipient_id=author["id"], kind=NotificationType.COMMENT, project_id=project_id,
+                   message=f"Новый комментарий к проекту «{project.title}».")
     record(user_id=user_id, action="create", entity_type="comment", entity_id=comment.pk,
            new_value={"project_id": project_id})
     return comment, can_manage_comments(user_id, project)
