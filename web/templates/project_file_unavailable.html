@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Файл временно недоступен · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Файл временно недоступен</h1>
+  <p>Попробуйте скачать его позже.</p>
+  <p><a href="{% url 'project_detail' project.pk %}">Вернуться к проекту</a></p>
+</section>
+{% endblock %}

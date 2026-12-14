@@ -1,6 +1,6 @@
 """Доступ к таблицам проектов с общим фильтром активных записей."""
 
-from .models import Project, ProjectStatus, Subject
+from .models import Comment, Project, ProjectStatus, Subject
 
 
 def subjects():
@@ -32,3 +32,7 @@ def project_has_file(key):
 
 def count_uploads_between(start, end):
     return Project.objects.filter(created_at__gte=start, created_at__lt=end).count()
+
+
+def project_comments(project_id):
+    return Comment.objects.filter(project_id=project_id).order_by("created_at", "id")

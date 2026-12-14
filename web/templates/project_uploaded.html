@@ -4,6 +4,7 @@
 <section class="intro">
   <h1>Проект загружен</h1>
   <p>{{ project.title }} · {{ project.get_status_display }}</p>
+  <p><a href="{% url 'project_detail' project.pk %}">Открыть проект</a></p>
   <p><a href="{% url 'cabinet' %}">В личный кабинет</a></p>
   <p><a href="{% url 'project_upload' %}">Загрузить ещё один проект</a></p>
 </section>
