@@ -26,6 +26,11 @@ class MailContentTests(TestCase):
             render_mail("unknown", {})
         with self.assertRaises(ValueError):
             render_mail("confirmation", {"link": "https://foreign.example.test/confirm/#token=sample"})
+        with self.assertRaises(ValueError):
+            render_mail("confirmation", {"link": "https://projects.example.test/\nconfirm/#token=sample"})
+        rejected = render_mail("moderation", {"message": "Проект отклонён.", "reason": "Уточните описание."})
+        self.assertIn("Уточните описание.", rejected.text)
+        self.assertIn("Уточните описание.", rejected.html)
 
     @patch.dict("os.environ", {"LR4_PUBLIC_ORIGIN": "https://projects.example.test"})
     def test_private_link_is_recoverable_without_plaintext_in_outbox(self):

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><body>
   <h1>{{ subject }}</h1>
-  {% if full_name %}<p>Здравствуйте, {{ full_name }}!</p>{% endif %}
-  <p>{{ message|linebreaksbr }}</p>
-  {% if link %}<p><a href="{{ link }}">Открыть ссылку</a></p>{% endif %}
+  {% if full_name %}<p>Здравствуйте, {{ full_name|force_escape }}!</p>{% endif %}
+  <p>{{ message|force_escape|linebreaksbr }}</p>
+  {% if link %}<p><a href="{{ link|force_escape }}">Открыть ссылку</a></p>{% endif %}
 </body></html>
