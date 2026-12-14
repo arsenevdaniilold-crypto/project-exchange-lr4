@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
@@ -11,9 +11,12 @@ class RegistrationFormTest(TestCase):
         fields = {"full_name": "Студент", "email": "student@example.test", "password": "abcd1234", "consent": "on"}
         for password in ("abc1234", "abcdefgh"):
             result = self.client.post(url, {**fields, "password": password})
-            self.assertContains(result, "не меньше восьми", status_code=400)
+            self.assertFormError(result.context["form"], "password",
+                                 "Пароль должен содержать не меньше восьми символов, включая букву и цифру.")
             self.assertNotContains(result, password, status_code=400)
         self.assertIn("consent", self.client.post(url, {**fields, "consent": ""}).context["form"].errors)
+        self.assertIn("email", self.client.post(url, {**fields, "email": "incorrect"}).context["form"].errors)
+        self.assertEqual(Client(enforce_csrf_checks=True).post(url, fields).status_code, 403)
         self.assertTrue(self.client.post(url, fields).context["form"].is_valid())
 
         UserAccount.objects.create(email="student@example.test", pd_consent_at=timezone.now(), status="active")
