@@ -68,3 +68,22 @@ Test-NetConnection 127.0.0.1 -Port $env:S3_PORT
 ```
 
 Дождитесь `TcpTestSucceeded: True`. Для проверки выполните `$env:TEST_LOCAL_S3 = "1"`, затем `.\.venv\Scripts\python.exe -m unittest integrations.storage.test_s3`.
+## Локальный каталог для регистрации
+
+Задайте собственные локальные пароли `LR4_LDAP_ADMIN_PASSWORD` и `LR4_LDAP_PASSWORD`. Запустите контейнер, создайте синтетические записи и разрешите приложению только чтение:
+
+```powershell
+docker compose -f compose.directory.yaml up -d
+.\.venv\Scripts\python.exe -m integrations.directory.seed_local
+Get-Content -Raw integrations/directory/local_reader.ldif | docker compose -f compose.directory.yaml exec -T directory ldapmodify -Q -Y EXTERNAL -H ldapi:///
+$env:LR4_LDAP_URL = "ldap://127.0.0.1:53890"
+$env:LR4_LDAP_BASE = "dc=lr4,dc=test"
+$env:LR4_LDAP_BIND_DN = "cn=reader,dc=lr4,dc=test"
+$env:LR4_LDAP_GUID_ATTRIBUTE = "entryUUID"
+$env:LR4_LDAP_DEPARTMENT_ATTRIBUTE = "ou"
+$env:LR4_LDAP_GROUP_CLASS = "groupOfNames"
+$env:TEST_LOCAL_LDAP = "1"
+.\.venv\Scripts\python.exe -m unittest integrations.directory.test_ldap
+```
+
+Для внешнего AD используйте LDAPS, сертификат доверенного центра и сервисную учётную запись для чтения. По умолчанию адаптер запрашивает `objectGUID`, `department` и класс `group`.

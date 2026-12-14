@@ -1,5 +1,6 @@
 bcrypt==5.1.0
 boto3==1.44.23
+ldap3==2.9.1
 Django==5.2.20
 psycopg[binary,pool]==3.3.10
 psycopg-pool==3.3.4
