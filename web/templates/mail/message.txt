@@ -1,0 +1,5 @@
+{% autoescape off %}{% if full_name %}Здравствуйте, {{ full_name }}!
+
+{% endif %}{{ message }}{% if link %}
+
+{{ link }}{% endif %}{% endautoescape %}

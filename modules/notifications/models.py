@@ -38,6 +38,8 @@ class EmailOutbox(models.Model):
     to_address = models.EmailField()
     subject = models.CharField(max_length=180)
     body = models.TextField()
+    html_body = models.TextField(blank=True, default="")
+    is_encrypted = models.BooleanField(default=False)
     status = models.CharField(max_length=6, choices=EmailStatus, default=EmailStatus.QUEUED)
     attempts = models.PositiveIntegerField(default=0)
     next_try_at = models.DateTimeField(default=timezone.now)
