@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Комментарий не сохранён · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Комментарий не сохранён</h1>
+  {{ form.errors }}
+  <p><a href="{% url 'project_detail' project_id %}">Вернуться к проекту</a></p>
+</section>
+{% endblock %}

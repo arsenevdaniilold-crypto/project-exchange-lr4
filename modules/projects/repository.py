@@ -44,3 +44,7 @@ def project_comments(project_id):
 
 def grade_feedback_bodies(comment_ids):
     return dict(Comment.objects.filter(pk__in=comment_ids, is_grade_feedback=True).values_list("pk", "body"))
+
+
+def remove_public_comment(project_id, comment_id):
+    return project_comments(project_id).filter(pk=comment_id).delete()[0]

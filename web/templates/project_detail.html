@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{{ project.title }} · Учебные проекты{% endblock %}
 {% block content %}
 <section class="intro">
@@ -33,13 +34,21 @@
     </ul>
   {% endif %}
   <h2>Комментарии</h2>
-  {% for comment in comments %}
-    <article>
-      <p>{{ comment.body|linebreaksbr }}</p>
-      <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"j E Y, H:i" }}</time>
-    </article>
-  {% empty %}
-    <p>Комментариев пока нет.</p>
-  {% endfor %}
+  <div id="project-comments">
+    {% for comment in comments %}
+      {% include "project_comment.html" %}
+    {% empty %}
+      <p id="no-project-comments">Комментариев пока нет.</p>
+    {% endfor %}
+  </div>
+  {% if comment_form %}
+    <form method="post" action="{% url 'add_project_comment' project.pk %}" class="account-form" id="project-comment-form">
+      {% csrf_token %}
+      {{ comment_form.as_p }}
+      <button type="submit">Добавить комментарий</button>
+      <p role="status" id="project-comment-status"></p>
+    </form>
+    <script defer src="{% static 'web/comments.js' %}"></script>
+  {% endif %}
 </section>
 {% endblock %}
