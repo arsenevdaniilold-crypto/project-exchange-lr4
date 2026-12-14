@@ -1,0 +1,57 @@
+from django import forms
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
+from django.core.paginator import Paginator
+from django.http import Http404
+from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_safe
+
+from modules.moderation import decisions
+from modules.projects.models import ProjectStatus
+from modules.projects.moderation_api import ProjectChanged
+from web.auth_views import request_account
+
+
+class DecisionForm(forms.Form):
+    decision = forms.ChoiceField(choices=[(ProjectStatus.APPROVED, "Одобрить"), (ProjectStatus.REJECTED, "Отклонить")])
+    reason = forms.CharField(label="Причина отклонения", required=False, max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
+
+
+@never_cache
+@require_safe
+def moderation_queue(request):
+    account = request_account(request)
+    if account is None:
+        return redirect("sign_in")
+    pending = Paginator(decisions.pending_for(account.pk), 20).get_page(request.GET.get("page"))
+    return render(request, "moderation_queue.html", {"account": account, "pending": pending})
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def moderation_review(request, project_id):
+    account = request_account(request)
+    if account is None:
+        return redirect("sign_in")
+    form = DecisionForm(request.POST if request.method == "POST" else None)
+    result = 200
+    try:
+        project = decisions.read_for_review(account.pk, project_id)
+        if request.method == "POST":
+            result = 400
+            if form.is_valid():
+                decisions.decide(
+                    moderator_id=account.pk, project_id=project_id,
+                    status=form.cleaned_data["decision"], reason=form.cleaned_data["reason"],
+                )
+                return redirect("project_detail", project_id=project_id)
+    except ObjectDoesNotExist:
+        raise Http404 from None
+    except ProjectChanged:
+        form.add_error(None, "Проект уже обработан.")
+        result = 409
+    except ValidationError as invalid:
+        form.add_error("reason", invalid)
+    return render(request, "moderation_review.html", {
+        "account": account, "project": project, "form": form,
+    }, status=result)

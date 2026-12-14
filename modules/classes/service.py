@@ -18,6 +18,14 @@ def get_class(class_id):
     return repository.find_class(class_id)
 
 
+def get_class_ids_in(department_ids):
+    return repository.class_ids_in(department_ids)
+
+
+def get_teacher_ids(class_id):
+    return [user_id for user_id in repository.teacher_ids(class_id) if is_teacher_of(user_id, class_id)]
+
+
 def is_student_of(user_id, class_id):
     return repository.memberships_of(user_id).filter(
         study_class_id=class_id, member_role=MembershipRole.STUDENT,

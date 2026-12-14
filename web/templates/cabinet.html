@@ -5,5 +5,6 @@
   <h1>Личный кабинет</h1>
   {% if account.full_name %}<p>{{ account.full_name }}</p>{% endif %}
   <p><a href="{% url 'class_list' %}">Мои классы</a></p>
+  {% if can_moderate %}<p><a href="{% url 'moderation_queue' %}">Очередь модерации</a></p>{% endif %}
 </section>
 {% endblock %}

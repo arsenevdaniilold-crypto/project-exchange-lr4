@@ -1,0 +1,67 @@
+"""Очередь и решения модерации."""
+
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
+from django.db import transaction
+
+from modules.access import permissions, users
+from modules.access.models import Role
+from modules.audit.service import record
+from modules.classes import service as classes
+from modules.notifications.models import NotificationType
+from modules.notifications.service import notify
+from modules.projects import moderation_api, repository
+from modules.projects.models import ProjectStatus
+
+
+def moderation_department_ids(moderator_id):
+    return {
+        department["id"]
+        for role in (Role.MODERATOR, Role.ADMIN)
+        for department in permissions.departments_for_role(moderator_id, role)
+    }
+
+
+def pending_for(moderator_id):
+    department_ids = moderation_department_ids(moderator_id)
+    if not department_ids:
+        raise PermissionDenied
+    return repository.pending_projects(classes.get_class_ids_in(department_ids))
+
+
+def _read_in_scope(moderator_id, project):
+    if project is None:
+        raise ObjectDoesNotExist
+    classroom = classes.get_class(project.study_class_id)
+    if classroom is None or not permissions.is_moderator(moderator_id, classroom.department_id):
+        raise PermissionDenied
+    return project
+
+
+def read_for_review(moderator_id, project_id):
+    return _read_in_scope(moderator_id, repository.find_active_project(project_id))
+
+
+@transaction.atomic
+def decide(*, moderator_id, project_id, status, reason=""):
+    project = _read_in_scope(moderator_id, moderation_api.get_for_update(project_id))
+    if project.status != ProjectStatus.PENDING:
+        raise moderation_api.ProjectChanged
+    if status not in (ProjectStatus.APPROVED, ProjectStatus.REJECTED):
+        raise ValidationError("Выберите решение модерации.")
+    reason = reason if status == ProjectStatus.REJECTED else ""
+    moderation_api.change_status(
+        project_id=project.pk, expected_status=ProjectStatus.PENDING, status=status,
+        moderator_id=moderator_id, reason=reason,
+    )
+    recipients = {project.author_id}
+    if status == ProjectStatus.APPROVED:
+        recipients.update(classes.get_teacher_ids(project.study_class_id))
+    for recipient in users.get_active_users(recipients):
+        if recipient["email"]:
+            notify(recipient_id=recipient["id"], kind=NotificationType.MODERATION, project_id=project.pk)
+    record(
+        user_id=moderator_id, action="update", entity_type="project", entity_id=project.pk,
+        old_value={"status": project.status, "moderator_id": project.moderator_id},
+        new_value={"status": status, "moderator_id": moderator_id},
+        reason="moderation_rejection" if status == ProjectStatus.REJECTED else "",
+    )

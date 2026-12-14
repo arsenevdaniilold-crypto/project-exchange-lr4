@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Решение по проекту · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>{{ project.title }}</h1>
+  <p><a href="{% url 'moderation_queue' %}">К очереди модерации</a></p>
+  <p><a href="{% url 'project_detail' project.pk %}">Карточка проекта</a> · <a href="{% url 'project_download' project.pk %}">Скачать файл</a></p>
+  <p>{{ project.get_status_display }}</p>
+  {{ form.non_field_errors }}
+  {% if project.status == "pending" %}
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      {{ form.decision.errors }}
+      <p>{{ form.reason.label_tag }} {{ form.reason }} {{ form.reason.errors }}</p>
+      <button name="decision" value="approved">Одобрить</button>
+      <button name="decision" value="rejected">Отклонить</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

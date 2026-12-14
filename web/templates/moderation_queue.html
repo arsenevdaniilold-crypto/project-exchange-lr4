@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Очередь модерации · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Ожидают модерации</h1>
+  <p><a href="{% url 'cabinet' %}">Личный кабинет</a></p>
+  <ul>
+    {% for project in pending %}
+      <li><a href="{% url 'moderation_review' project.pk %}">{{ project.title }}</a></li>
+    {% empty %}
+      <li>В очереди пока нет проектов.</li>
+    {% endfor %}
+  </ul>
+  {% if pending.has_other_pages %}
+    <nav aria-label="Страницы очереди">
+      {% if pending.has_previous %}<a href="?page={{ pending.previous_page_number }}">Назад</a>{% endif %}
+      <span>{{ pending.number }} из {{ pending.paginator.num_pages }}</span>
+      {% if pending.has_next %}<a href="?page={{ pending.next_page_number }}">Вперёд</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

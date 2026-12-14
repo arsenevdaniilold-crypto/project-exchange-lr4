@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from web import auth_views, class_views, project_upload_views, project_views, views
+from web import auth_views, class_views, moderation_views, project_upload_views, project_views, views
 
 
 urlpatterns = [
@@ -16,4 +16,6 @@ urlpatterns = [
     path("projects/upload/", project_upload_views.project_upload, name="project_upload"),
     path("projects/<int:project_id>/", project_views.project_detail, name="project_detail"),
     path("projects/<int:project_id>/download/", project_views.project_download, name="project_download"),
+    path("moderation/", moderation_views.moderation_queue, name="moderation_queue"),
+    path("moderation/<int:project_id>/", moderation_views.moderation_review, name="moderation_review"),
 ]
