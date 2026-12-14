@@ -1,12 +1,12 @@
 from django import forms
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
-from django.http import Http404
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_POST
 
 from modules.moderation import grading
+from modules.projects.moderation_api import ProjectChanged
 from web.auth_views import request_account
 
 
@@ -31,7 +31,11 @@ def project_grade(request, project_id):
             grading.grade_project(project_id=project_id, teacher_id=account.pk, **form.cleaned_data)
             return redirect("project_detail", project_id=project_id)
     except ObjectDoesNotExist:
-        raise Http404("Проект недоступен для оценки.") from None
+        form.add_error(None, "Проект недоступен для оценки.")
+        status = 404
+    except ProjectChanged:
+        form.add_error(None, "Данные проекта изменились. Откройте карточку заново.")
+        status = 409
     except ValidationError as invalid:
         form.add_error(None, invalid)
         status = 409

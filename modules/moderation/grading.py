@@ -25,6 +25,14 @@ def can_grade(teacher_id, project):
     )
 
 
+def can_view_rating(user_id, project):
+    if project.rating is None or project.author_id == user_id:
+        return True
+    if classes.is_teacher_of(user_id, project.study_class_id):
+        return True
+    return repository.grades_for(project.pk).count() >= 2
+
+
 def _require_grader(project, teacher_id):
     if project is None:
         raise ObjectDoesNotExist
