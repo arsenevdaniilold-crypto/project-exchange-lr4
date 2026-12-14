@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "modules.projects",
     "modules.audit",
     "modules.notifications",
+    "modules.moderation",
     "web",
 ]
 MIDDLEWARE = [
