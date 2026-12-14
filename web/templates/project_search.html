@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Поиск проектов · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Поиск проектов</h1>
+  <p><a href="{% url 'cabinet' %}">Личный кабинет</a></p>
+  <form method="get" class="account-form">
+    {{ form.as_p }}
+    <button type="submit">Найти проекты</button>
+  </form>
+  {% if page is not None %}
+    <h2>Опубликованные проекты</h2>
+    <ul>
+      {% for project, rating in entries %}
+        <li><a href="{% url 'project_detail' project.pk %}">{{ project.title }}</a>
+          <div>Автор №{{ project.author_id }} · Рейтинг: {{ rating|default_if_none:"—" }} · Отметки: {{ project.like_count }}</div>
+        </li>
+      {% empty %}
+        <li>Опубликованных проектов по этому предмету пока нет.</li>
+      {% endfor %}
+    </ul>
+    {% if page.has_other_pages %}
+      <nav aria-label="Страницы результатов">
+        {% if page.has_previous %}<a href="?subject={{ subject_id }}&amp;page={{ page.previous_page_number }}">Назад</a>{% endif %}
+        <span>{{ page.number }} из {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?subject={{ subject_id }}&amp;page={{ page.next_page_number }}">Вперёд</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

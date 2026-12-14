@@ -37,6 +37,13 @@ def visible_rating(user_id, project):
     return average.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def public_ratings(project_ids):
+    return {
+        project_id: average.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        for project_id, average in repository.public_averages(project_ids).items()
+    }
+
+
 def _require_grader(project, teacher_id):
     if project is None:
         raise ObjectDoesNotExist
