@@ -7,7 +7,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from integrations.storage import StorageUnavailable
+from integrations.storage import ObjectNotFound, StorageUnavailable
 from modules.access.models import Department, DepartmentLevel, Role
 from modules.access.repository import assign_role
 from modules.accounts.models import UserAccount
@@ -22,16 +22,19 @@ class ProjectDetailTests(TestCase):
     def setUpTestData(cls):
         root = Department.objects.get(level=DepartmentLevel.UNIVERSITY)
         faculty = Department.objects.create(name="Факультет", level=DepartmentLevel.FACULTY, parent=root)
-        cls.owner, cls.visitor, cls.teacher, cls.other_teacher, cls.moderator = (
-            UserAccount.objects.create(status="active", pd_consent_at=timezone.now()) for _ in range(5)
+        outside = Department.objects.create(name="Другой факультет", level=DepartmentLevel.FACULTY, parent=root)
+        cls.owner, cls.visitor, cls.teacher, cls.other_teacher, cls.moderator, cls.other_moderator = (
+            UserAccount.objects.create(status="active", pd_consent_at=timezone.now()) for _ in range(6)
         )
         for teacher in (cls.teacher, cls.other_teacher):
             assign_role(user=teacher, role=Role.TEACHER, department=faculty)
         assign_role(user=cls.moderator, role=Role.MODERATOR, department=faculty)
+        assign_role(user=cls.other_moderator, role=Role.MODERATOR, department=outside)
         classroom = StudyClass.objects.create(name="Первый класс", department=faculty, created_by=cls.teacher)
         other = StudyClass.objects.create(name="Другой класс", department=faculty, created_by=cls.other_teacher)
         ClassMember.objects.create(study_class=classroom, user=cls.teacher, member_role=MembershipRole.TEACHER)
         ClassMember.objects.create(study_class=other, user=cls.other_teacher, member_role=MembershipRole.TEACHER)
+        ClassMember.objects.create(study_class=other, user=cls.visitor, member_role=MembershipRole.STUDENT)
         cls.project = Project.objects.create(
             author=cls.owner, study_class=classroom, subject=Subject.objects.get(name="Информатика"),
             title="Учебный проект", topic="Тема", description="Описание", file_key="sample-key",
@@ -73,10 +76,12 @@ class ProjectDetailTests(TestCase):
     def test_guest_other_users_and_archived_projects_cannot_download(self, factory):
         other_student = self.signed_in(self.visitor)
         outside_teacher = self.signed_in(self.other_teacher)
+        outside_moderator = self.signed_in(self.other_moderator)
         for url in (self.detail, self.download):
             self.assertRedirects(self.client.get(url), reverse("sign_in"))
             self.assertEqual(other_student.get(url).status_code, 403)
             self.assertEqual(outside_teacher.get(url).status_code, 403)
+            self.assertEqual(outside_moderator.get(url).status_code, 403)
         self.assertEqual(self.signed_in(self.teacher).get(self.detail).status_code, 200)
         self.assertEqual(self.signed_in(self.moderator).get(self.detail).status_code, 200)
 
@@ -86,6 +91,27 @@ class ProjectDetailTests(TestCase):
         self.assertEqual(other_student.get(self.detail).status_code, 404)
         self.assertEqual(other_student.get(self.download).status_code, 404)
         factory.assert_not_called()
+
+    @patch("web.project_views.storage_from_environment")
+    def test_partial_download_closes_without_reading_rest(self, factory):
+        body = BytesIO(b"a" * (3 * 64 * 1024))
+
+        @contextmanager
+        def object_stream(key):
+            with body:
+                yield body
+
+        factory.return_value.get.side_effect = object_stream
+        Project.objects.filter(pk=self.project.pk).update(file_size=3 * 64 * 1024)
+        response = self.signed_in(self.owner).get(self.download)
+        try:
+            self.assertEqual(body.tell(), 0)
+            reader = iter(response.streaming_content)
+            self.assertEqual(next(reader), b"a" * (64 * 1024))
+            self.assertEqual(body.tell(), 64 * 1024)
+        finally:
+            response.close()
+        self.assertTrue(body.closed)
 
     def test_edit_permission_and_storage_outage(self):
         self.assertTrue(can_edit_project(self.owner.pk, self.project))
@@ -97,3 +123,6 @@ class ProjectDetailTests(TestCase):
         with patch("web.project_views.storage_from_environment", side_effect=StorageUnavailable):
             response = self.signed_in(self.owner).get(self.download)
         self.assertContains(response, "Файл временно недоступен", status_code=503)
+        with patch("web.project_views.storage_from_environment") as factory:
+            factory.return_value.get.side_effect = ObjectNotFound
+            self.assertEqual(self.signed_in(self.owner).get(self.download).status_code, 404)
