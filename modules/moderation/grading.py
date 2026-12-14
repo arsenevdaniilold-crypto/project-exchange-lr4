@@ -1,6 +1,7 @@
 """Выставление оценки и выдача закрытого отзыва участникам."""
 
 from collections import defaultdict
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import transaction
@@ -25,12 +26,15 @@ def can_grade(teacher_id, project):
     )
 
 
-def can_view_rating(user_id, project):
+def visible_rating(user_id, project):
     if project.rating is None or project.author_id == user_id:
-        return True
+        return project.rating
     if classes.is_teacher_of(user_id, project.study_class_id):
-        return True
-    return repository.grades_for(project.pk).count() >= 2
+        return project.rating
+    average = repository.average_grade(project.pk, minimum_count=2)
+    if average is None:
+        return None
+    return average.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 def _require_grader(project, teacher_id):

@@ -36,8 +36,8 @@ def get_setting(key):
     return SystemSetting.objects.get(pk=key).value
 
 
-def average_grade(project_id):
+def average_grade(project_id, *, minimum_count=1):
     grades = grades_for(project_id).aggregate(count=Count("value"), total=Sum("value"))
-    if not grades["count"]:
+    if grades["count"] < minimum_count:
         return None
     return Decimal(grades["total"]) / grades["count"]
