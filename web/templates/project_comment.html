@@ -2,7 +2,7 @@
   <p>{{ comment.body|linebreaksbr }}</p>
   <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"j E Y, H:i" }}</time>
   {% if can_manage_comments %}
-    <form method="post" action="{% url 'delete_project_comment' project.pk comment.pk %}">
+    <form method="post" action="{% url 'delete_project_comment' comment.project_id comment.pk %}">
       {% csrf_token %}
       <button type="submit">Удалить комментарий</button>
     </form>

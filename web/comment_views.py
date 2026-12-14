@@ -6,7 +6,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from modules.projects import comments, repository
+from modules.projects import comments
 from web.auth_views import request_account
 
 
@@ -24,7 +24,7 @@ def add_project_comment(request, project_id):
     requested_json = request.headers.get("Accept") == "application/json"
     if form.is_valid():
         try:
-            comment = comments.publish_comment(user_id=account.pk, project_id=project_id, **form.cleaned_data)
+            comment, can_manage = comments.publish_comment(user_id=account.pk, project_id=project_id, **form.cleaned_data)
         except ObjectDoesNotExist:
             raise Http404 from None
         except ValidationError as invalid:
@@ -32,12 +32,8 @@ def add_project_comment(request, project_id):
         else:
             if not requested_json:
                 return redirect("project_detail", project_id=project_id)
-            project = repository.find_active_project(project_id)
-            if project is None:
-                raise Http404
             html = render_to_string("project_comment.html", {
-                "comment": comment, "project": project,
-                "can_manage_comments": comments.can_manage_comments(account.pk, project),
+                "comment": comment, "can_manage_comments": can_manage,
             }, request=request)
             return JsonResponse({"html": html}, status=201)
     if requested_json:

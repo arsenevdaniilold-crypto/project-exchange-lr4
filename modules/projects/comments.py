@@ -32,7 +32,7 @@ def publish_comment(*, user_id, project_id, body):
             notify(recipient_id=author["id"], kind=NotificationType.COMMENT, project_id=project_id)
     record(user_id=user_id, action="create", entity_type="comment", entity_id=comment.pk,
            new_value={"project_id": project_id})
-    return comment
+    return comment, can_manage_comments(user_id, project)
 
 
 @transaction.atomic
