@@ -28,6 +28,8 @@ class CabinetProjectsTest(TestCase):
         create_grade(project_id=foreign.pk, author_id=author.pk, value=5, kind="teacher", comment_id=foreign_feedback.pk)
         Comment.objects.create(project=own, author=other, body="Обычный комментарий")
         ProjectLike.objects.create(project=own, user=other)
+        Comment.objects.create(project=foreign, author=author, body="Мой комментарий")
+        ProjectLike.objects.create(project=foreign, user=author)
 
         result = self.client.get(url)
         self.assertContains(result, "Закрытый мой отзыв")
@@ -36,6 +38,7 @@ class CabinetProjectsTest(TestCase):
         self.assertNotContains(result, "Чужой проект")
         self.assertNotContains(result, "Закрытый чужой отзыв")
         self.assertNotContains(result, "Ожидает модерации")
+        self.assertEqual(result.context["activity"], {"projects": 1, "comments": 1, "likes": 1})
 
         Project.objects.filter(pk=own.pk).update(status=ProjectStatus.WITHDRAWN, status_reason="Снято по запросу.")
         changed = self.client.get(url)
@@ -43,6 +46,8 @@ class CabinetProjectsTest(TestCase):
         self.assertContains(changed, "Снято по запросу.")
         self.assertNotContains(changed, "Одобрен")
         Project.objects.filter(pk=own.pk).update(archived_at=timezone.now(), status=ProjectStatus.APPROVED)
+        Project.objects.filter(pk=foreign.pk).update(archived_at=timezone.now())
         archived = self.client.get(url)
         self.assertContains(archived, "У вас пока нет проектов.")
         self.assertNotContains(archived, "Закрытый мой отзыв")
+        self.assertEqual(archived.context["activity"], {"projects": 0, "comments": 0, "likes": 0})
