@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }} · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>{{ project.title }}</h1>
+  <dl>
+    <dt>Предмет</dt><dd>{{ project.subject.name }}</dd>
+    <dt>Тема</dt><dd>{{ project.topic }}</dd>
+    <dt>Статус</dt><dd>{{ project.get_status_display }}</dd>
+    {% if project.status_reason and show_status_reason %}
+      <dt>Причина</dt><dd>{{ project.status_reason }}</dd>
+    {% endif %}
+    <dt>Рейтинг</dt><dd>{{ project.rating|default_if_none:"Пока нет оценок" }}</dd>
+  </dl>
+  <p>{{ project.description|linebreaksbr }}</p>
+  <p><a href="{% url 'project_download' project.pk %}">Скачать файл проекта</a></p>
+  <h2>Комментарии</h2>
+  {% for comment in comments %}
+    <article>
+      <p>{{ comment.body|linebreaksbr }}</p>
+      <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"j E Y, H:i" }}</time>
+    </article>
+  {% empty %}
+    <p>Комментариев пока нет.</p>
+  {% endfor %}
+</section>
+{% endblock %}

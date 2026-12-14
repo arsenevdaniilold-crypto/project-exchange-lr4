@@ -1,0 +1,63 @@
+"""Карточка проекта и потоковая выдача файла через сервер."""
+
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
+from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
+
+from integrations.storage import ObjectNotFound, StorageUnavailable, storage_from_environment
+from modules.projects import repository
+from modules.projects.permissions import can_view_project
+from web.auth_views import request_account
+
+
+class DownloadStream:
+    def __init__(self, source):
+        self.source = source
+        self.read = source.__enter__().read
+
+    def close(self):
+        self.source.__exit__(None, None, None)
+
+
+def _visible_project(account, project_id):
+    project = repository.find_active_project(project_id)
+    if project is None:
+        raise Http404
+    if not can_view_project(account.pk, project):
+        raise PermissionDenied
+    return project
+
+
+@never_cache
+@require_safe
+def project_detail(request, project_id):
+    account = request_account(request)
+    if account is None:
+        return redirect("sign_in")
+    project = _visible_project(account, project_id)
+    return render(request, "project_detail.html", {
+        "account": account, "project": project,
+        "show_status_reason": project.author_id == account.pk,
+        "comments": repository.project_comments(project.pk),
+    })
+
+
+@never_cache
+@require_safe
+def project_download(request, project_id):
+    account = request_account(request)
+    if account is None:
+        return redirect("sign_in")
+    project = _visible_project(account, project_id)
+    try:
+        stream = DownloadStream(storage_from_environment().get(project.file_key))
+    except ObjectNotFound:
+        raise Http404("Файл проекта не найден.") from None
+    except StorageUnavailable:
+        return render(request, "project_file_unavailable.html", {"account": account, "project": project}, status=503)
+    response = FileResponse(stream, as_attachment=True, filename=project.file_name, content_type="application/octet-stream")
+    response.block_size = 64 * 1024
+    response["Content-Length"] = project.file_size
+    return response

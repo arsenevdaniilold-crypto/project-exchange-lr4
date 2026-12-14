@@ -14,6 +14,10 @@ def get_classes_of(user_id):
     return repository.memberships_of(user_id).order_by("study_class__name", "study_class_id")
 
 
+def get_class(class_id):
+    return repository.find_class(class_id)
+
+
 def is_student_of(user_id, class_id):
     return repository.memberships_of(user_id).filter(
         study_class_id=class_id, member_role=MembershipRole.STUDENT,
