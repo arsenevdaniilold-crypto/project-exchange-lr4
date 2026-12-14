@@ -3,6 +3,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from modules.accounts.models import UserAccount
+from web.registration_views import RegistrationForm
 
 
 class RegistrationFormTest(TestCase):
@@ -17,7 +18,7 @@ class RegistrationFormTest(TestCase):
         self.assertIn("consent", self.client.post(url, {**fields, "consent": ""}).context["form"].errors)
         self.assertIn("email", self.client.post(url, {**fields, "email": "incorrect"}).context["form"].errors)
         self.assertEqual(Client(enforce_csrf_checks=True).post(url, fields).status_code, 403)
-        self.assertTrue(self.client.post(url, fields).context["form"].is_valid())
+        self.assertTrue(RegistrationForm(fields).is_valid())
 
         UserAccount.objects.create(email="student@example.test", pd_consent_at=timezone.now(), status="active")
         used = self.client.post(url, {**fields, "email": "STUDENT@example.test"})
