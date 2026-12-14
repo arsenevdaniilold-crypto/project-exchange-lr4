@@ -8,9 +8,11 @@ from django.views.decorators.http import require_safe
 
 from integrations.storage import ObjectNotFound, StorageUnavailable, storage_from_environment
 from modules.moderation import grading
-from modules.projects import repository
+from modules.projects import comments, repository
+from modules.projects.models import ProjectStatus
 from modules.projects.permissions import can_view_project
 from web.auth_views import request_account
+from web.comment_views import CommentForm
 from web.grade_views import GradeForm
 
 
@@ -47,6 +49,8 @@ def project_detail(request, project_id):
         "account": account, "project": project,
         "show_status_reason": project.author_id == account.pk,
         "comments": repository.project_comments(project.pk),
+        "comment_form": CommentForm() if project.status == ProjectStatus.APPROVED else None,
+        "can_manage_comments": comments.can_manage_comments(account.pk, project),
         "grade_form": grade_form, "received_grades": received.get(project.pk, []),
         "show_rating": grading.can_view_rating(account.pk, project),
     })
