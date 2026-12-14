@@ -41,3 +41,11 @@ def average_grade(project_id, *, minimum_count=1):
     if grades["count"] < minimum_count:
         return None
     return Decimal(grades["total"]) / grades["count"]
+
+
+def public_averages(project_ids):
+    grouped = (
+        Grade.objects.filter(project_id__in=project_ids).order_by().values("project_id")
+        .annotate(count=Count("value"), total=Sum("value")).filter(count__gte=2)
+    )
+    return {row["project_id"]: Decimal(row["total"]) / row["count"] for row in grouped}

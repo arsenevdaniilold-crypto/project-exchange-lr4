@@ -33,6 +33,15 @@ def author_activity(user_id):
     }
 
 
+def published_by_subject(subject_id):
+    return published_projects().filter(subject_id=subject_id).order_by("-created_at", "-pk")
+
+
+def project_like_counts(project_ids):
+    rows = ProjectLike.objects.filter(project_id__in=project_ids).values("project_id").annotate(total=Count("user_id"))
+    return {row["project_id"]: row["total"] for row in rows}
+
+
 def pending_projects(class_ids):
     return active_projects().filter(status=ProjectStatus.PENDING, study_class_id__in=class_ids).order_by("created_at", "id")
 
