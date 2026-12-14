@@ -57,6 +57,9 @@ class ProjectUploadTests(TestCase):
     def test_saves_pending_and_notifies_moderator_in_transaction(self):
         response = self.post_upload()
         self.assertContains(response, "Ожидает модерации", status_code=201)
+        cabinet = self.client.get(reverse("cabinet"))
+        self.assertContains(cabinet, "Проект из теста")
+        self.assertContains(cabinet, "Ожидает модерации")
         project = Project.objects.get(status=ProjectStatus.PENDING)
         self.assertEqual(project.author_id, self.student.pk)
         self.assertEqual(project.file_name, "work.docx")

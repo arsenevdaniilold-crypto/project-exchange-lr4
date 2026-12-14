@@ -6,5 +6,35 @@
   {% if account.full_name %}<p>{{ account.full_name }}</p>{% endif %}
   <p><a href="{% url 'class_list' %}">Мои классы</a></p>
   {% if can_moderate %}<p><a href="{% url 'moderation_queue' %}">Очередь модерации</a></p>{% endif %}
+  <h2>Мои проекты</h2>
+  <p><a href="{% url 'project_upload' %}">Загрузить проект</a></p>
+  <dl>
+    <dt>Мои активные проекты</dt><dd>{{ activity.projects }}</dd>
+    <dt>Мои комментарии</dt><dd>{{ activity.comments }}</dd>
+    <dt>Мои отметки «Нравится»</dt><dd>{{ activity.likes }}</dd>
+  </dl>
+  {% for project, grades in entries %}
+    <article>
+      <h3><a href="{% url 'project_detail' project.pk %}">{{ project.title }}</a></h3>
+      <p>{{ project.get_status_display }}{% if project.status_reason %} · {{ project.status_reason }}{% endif %}</p>
+      <p>Рейтинг: {{ project.rating|default_if_none:"пока нет" }} · Комментарии: {{ project.comment_count }} · Отметки: {{ project.like_count }}</p>
+      {% if grades %}
+        <ul>
+          {% for grade in grades %}
+            <li>{{ grade.kind }} — {{ grade.value }} из 5{% if grade.feedback %}<p>{{ grade.feedback|linebreaksbr }}</p>{% endif %}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </article>
+  {% empty %}
+    <p>У вас пока нет проектов.</p>
+  {% endfor %}
+  {% if page.has_other_pages %}
+    <nav aria-label="Страницы проектов">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+      <span>{{ page.number }} из {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Вперёд</a>{% endif %}
+    </nav>
+  {% endif %}
 </section>
 {% endblock %}
