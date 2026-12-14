@@ -52,7 +52,7 @@ def project_detail(request, project_id):
         "comment_form": CommentForm() if project.status == ProjectStatus.APPROVED else None,
         "can_manage_comments": comments.can_manage_comments(account.pk, project),
         "grade_form": grade_form, "received_grades": received.get(project.pk, []),
-        "show_rating": grading.can_view_rating(account.pk, project),
+        "visible_rating": grading.visible_rating(account.pk, project),
     })
 
 

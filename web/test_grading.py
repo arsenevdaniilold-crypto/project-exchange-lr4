@@ -17,6 +17,7 @@ from modules.accounts.repository import issue_session
 from modules.audit.models import AuditLog
 from modules.classes.models import ClassMember, MembershipRole
 from modules.moderation.models import Grade
+from modules.moderation.grading import visible_rating
 from modules.moderation.repository import create_grade
 from modules.moderation.test_storage import create_grade_fixture
 from modules.notifications.models import Notification
@@ -104,3 +105,10 @@ class GradePageTest(TestCase):
         public.refresh_from_db()
         self.assertTrue(private.is_grade_feedback)
         self.assertFalse(public.is_grade_feedback)
+
+    def test_public_rating_uses_same_snapshot_as_count(self):
+        create_grade(project_id=self.project.pk, author_id=self.teacher.pk, value=4, kind="teacher")
+        self.project.rating = Decimal("4.00")
+        self.assertIsNone(visible_rating(self.visitor.pk, self.project))
+        create_grade(project_id=self.project.pk, author_id=self.other_teacher.pk, value=5, kind="teacher")
+        self.assertEqual(visible_rating(self.visitor.pk, self.project), Decimal("4.50"))

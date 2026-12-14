@@ -11,7 +11,7 @@
     {% if project.status_reason and show_status_reason %}
       <dt>Причина</dt><dd>{{ project.status_reason }}</dd>
     {% endif %}
-    <dt>Рейтинг</dt><dd>{% if show_rating %}{{ project.rating|default_if_none:"Пока нет оценок" }}{% else %}Недостаточно оценок для показа{% endif %}</dd>
+    <dt>Рейтинг</dt><dd>{% if project.rating and visible_rating is None %}Недостаточно оценок для показа{% else %}{{ visible_rating|default_if_none:"Пока нет оценок" }}{% endif %}</dd>
   </dl>
   <p>{{ project.description|linebreaksbr }}</p>
   <p><a href="{% url 'project_download' project.pk %}">Скачать файл проекта</a></p>
