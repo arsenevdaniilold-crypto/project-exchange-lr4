@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Подтверждение почты · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  {% if confirmed %}
+    <h1>Почта подтверждена</h1>
+    <p><a href="{% url 'sign_in' %}">Войти в систему</a></p>
+  {% else %}
+    <h1>Подтверждение почты</h1>
+    {% if invalid %}<p role="alert" class="form-error">Ссылка истекла или уже использована. Запросите новое письмо.</p>{% endif %}
+    <form method="post" action="{% url 'confirm_registration' %}" class="account-form">
+      {% csrf_token %}
+      <div id="confirmation-code">{{ confirmation_form.as_p }}</div>
+      <button type="submit">Подтвердить почту</button>
+    </form>
+    <h2>Письмо не пришло?</h2>
+    <form method="post" action="{% url 'resend_confirmation' %}" class="account-form">
+      {% csrf_token %}
+      {{ resend_form.as_p }}
+      <button type="submit">Отправить письмо ещё раз</button>
+    </form>
+    <p><a href="{% url 'sign_in' %}">Войти в систему</a></p>
+    <script defer src="{% static 'web/confirm_registration.js' %}"></script>
+  {% endif %}
+</section>
+{% endblock %}

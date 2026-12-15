@@ -42,6 +42,23 @@ def issue_email_token(*, user, purpose, expires_at):
     return record, token
 
 
+def lock_account(user_id):
+    return UserAccount.objects.select_for_update().filter(pk=user_id).first()
+
+
+@sensitive_variables()
+def find_confirmation_token(token):
+    return EmailToken.objects.filter(
+        token_hash=token_digest(token), purpose=EmailToken.Purpose.CONFIRM,
+    ).first()
+
+
+def invalidate_confirmation_tokens(user_id, used_at):
+    EmailToken.objects.filter(
+        user_id=user_id, purpose=EmailToken.Purpose.CONFIRM, used_at__isnull=True,
+    ).update(used_at=used_at)
+
+
 def issue_session(*, user, ip):
     token = secrets.token_urlsafe(32)
     record = UserSession.objects.create(user=user, ip=ip, token_hash=token_digest(token))
