@@ -19,6 +19,7 @@ class OperationError(Enum):
     STORAGE_UNAVAILABLE = ("storage", "Хранилище файлов недоступно.")
     STORAGE_CLEANUP_FAILED = ("storage", "Не удалось удалить несвязанный объект хранилища.")
     PROJECT_SAVE_FAILED = ("projects", "Не удалось сохранить проект.")
+    SCHEDULED_JOB_FAILED = ("scheduler", "Ошибка выполнения фоновой задачи.")
 
 
 @transaction.atomic
