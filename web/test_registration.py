@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from cryptography.fernet import Fernet
 from django.contrib.auth.hashers import check_password
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -58,10 +59,19 @@ class DirectoryRegistrationTest(TestCase):
         self.assertEqual(self.post_with_directory(DirectoryResult()).status_code, 400)
         with patch("web.registration_views.queue_email", side_effect=ValueError("test queue failure")):
             self.assertEqual(self.post_with_directory(DirectoryResult(value=self.identity)).status_code, 503)
+        with patch("web.registration_views.queue_email", side_effect=IntegrityError("test queue constraint")):
+            self.assertEqual(self.post_with_directory(DirectoryResult(value=self.identity)).status_code, 503)
         self.assertFalse(UserAccount.objects.exists())
         self.assertFalse(EmailToken.objects.exists())
         self.assertFalse(AuditLog.objects.exists())
         self.assertFalse(EmailOutbox.objects.exists())
+
+    def test_existing_directory_guid_rejects_second_address(self):
+        self.check_saved_registration(self.post_with_directory(DirectoryResult(value=self.identity)))
+        self.fields["email"] = "new-address@lr4.test"
+        result = self.post_with_directory(DirectoryResult(value=self.identity))
+        self.assertContains(result, "уже есть учётная запись", status_code=409)
+        self.assertEqual(UserAccount.objects.count(), 1)
 
     @skipUnless(os.environ.get("TEST_LOCAL_LDAP") == "1", "Нет локального каталога LDAP")
     def test_registers_from_real_local_directory(self):

@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from django import forms
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import DatabaseError, IntegrityError, transaction
 from django.shortcuts import render
 from django.utils import timezone
@@ -90,10 +91,11 @@ def register(request):
         return render(request, "register.html", {"form": form}, status=400)
     try:
         save_registration(form.cleaned_data, identity.value, group)
-    except IntegrityError:
-        form.add_error("email", "Для этого адреса или пользователя уже есть учётная запись.")
-        return render(request, "register.html", {"form": form}, status=409)
-    except (DatabaseError, ValueError):
+    except (DatabaseError, ObjectDoesNotExist, ValueError) as error:
+        constraint = getattr(getattr(error.__cause__, "diag", None), "constraint_name", None)
+        if isinstance(error, IntegrityError) and constraint in {"account_email_unique_lower", "user_account_ad_guid_key"}:
+            form.add_error("email", "Для этого адреса или пользователя уже есть учётная запись.")
+            return render(request, "register.html", {"form": form}, status=409)
         form.add_error(None, "Сервис временно недоступен, повторите позже.")
         return render(request, "register.html", {"form": form}, status=503)
     return render(request, "registration_queued.html", status=201)
