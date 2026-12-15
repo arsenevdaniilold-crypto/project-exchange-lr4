@@ -96,3 +96,16 @@ $env:LR4_MAIL_KEY = (& .\.venv\Scripts\python.exe -c "from cryptography.fernet i
 ```
 
 Сохраните ключ локально и используйте его при повторных запусках приложения и почтового обработчика. В репозиторий ключ не добавляется.
+## Локальная доставка почты
+
+```powershell
+docker compose -f compose.mail.yaml up -d
+$env:LR4_SMTP_HOST = "127.0.0.1"
+$env:LR4_SMTP_PORT = "51025"
+$env:LR4_SMTP_MODE = "plain"
+$env:LR4_SMTP_FROM = "system@lr4.test"
+$env:LR4_SCHEDULER_ENABLED = "1"
+.\.venv\Scripts\python.exe manage.py run_scheduler
+```
+
+Mailpit принимает тестовые письма на [127.0.0.1:58025](http://127.0.0.1:58025). Приложение и планировщик используют один ключ `LR4_MAIL_KEY` и одну базу. Для проверки одного текущего интервала добавьте `--once`. Внешний сервер использует `starttls` или `tls`.

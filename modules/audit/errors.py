@@ -20,6 +20,7 @@ class OperationError(Enum):
     STORAGE_CLEANUP_FAILED = ("storage", "Не удалось удалить несвязанный объект хранилища.")
     PROJECT_SAVE_FAILED = ("projects", "Не удалось сохранить проект.")
     SCHEDULED_JOB_FAILED = ("scheduler", "Ошибка выполнения фоновой задачи.")
+    MAIL_DELIVERY_FAILED = ("mail", "Почтовая очередь не смогла отправить одно или несколько писем.")
 
 
 @transaction.atomic
