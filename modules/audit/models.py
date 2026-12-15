@@ -30,3 +30,20 @@ class ErrorLog(models.Model):
         db_table = 'audit"."error_log'
         indexes = [models.Index(fields=["source", "-created_at"], condition=models.Q(alerted=True),
                                 name="error_alert_history_idx")]
+
+
+class ScheduledRun(models.Model):
+    class Outcome(models.TextChoices):
+        RUNNING = "running", "Выполняется"
+        SUCCEEDED = "succeeded", "Выполнена"
+        FAILED = "failed", "Ошибка"
+
+    job = models.CharField(max_length=80)
+    scheduled_at = models.DateTimeField()
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True)
+    outcome = models.CharField(max_length=9, choices=Outcome, default=Outcome.RUNNING)
+
+    class Meta:
+        db_table = 'audit"."scheduled_run'
+        constraints = [models.UniqueConstraint(fields=["job", "scheduled_at"], name="scheduled_job_unique_slot")]
