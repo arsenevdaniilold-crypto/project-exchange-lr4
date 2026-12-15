@@ -11,8 +11,9 @@ from django.views.decorators.http import require_http_methods
 
 from integrations.directory.ldap import DirectoryUnavailable, directory_from_environment
 from modules.access.users import find_group_and_department
-from modules.accounts.models import EmailToken
-from modules.accounts.repository import create_account, find_account, issue_email_token
+from modules.accounts.confirmation import confirm_email
+from modules.accounts.models import AccountStatus, EmailToken
+from modules.accounts.repository import create_account, find_account, invalidate_confirmation_tokens, issue_email_token
 from modules.audit.service import record
 from modules.moderation.repository import get_setting
 from modules.notifications.mail_content import public_origin
@@ -30,14 +31,19 @@ def save_registration(form_data, identity, group):
         email=form_data["email"], password=form_data["password"], full_name=form_data["full_name"],
         pd_consent_at=now, ad_guid=identity.guid, group_id=group["id"], department_id=group["department_id"],
     )
+    queue_confirmation(account, now)
+    record(user_id=account.pk, action="create", entity_type="account", entity_id=account.pk,
+           new_value={"status": "pending", "group_id": group["id"], "department_id": group["department_id"]})
+
+
+@sensitive_variables()
+def queue_confirmation(account, now):
     _, raw = issue_email_token(user=account, purpose=EmailToken.Purpose.CONFIRM,
                                expires_at=now + timedelta(hours=int(get_setting("email_token_hours"))))
     queue_email(
         to_address=account.email, template="confirmation",
         data={"full_name": account.full_name, "link": f"{public_origin()}{CONFIRMATION_PATH}#token={raw}"},
     )
-    record(user_id=account.pk, action="create", entity_type="account", entity_id=account.pk,
-           new_value={"status": "pending", "group_id": group["id"], "department_id": group["department_id"]})
 
 
 class RegistrationForm(forms.Form):
@@ -99,3 +105,56 @@ def register(request):
         form.add_error(None, "Сервис временно недоступен, повторите позже.")
         return render(request, "register.html", {"form": form}, status=503)
     return render(request, "registration_queued.html", status=201)
+
+
+class ConfirmationForm(forms.Form):
+    token = forms.CharField(label="Код из письма", max_length=43, strip=False,
+                            widget=forms.PasswordInput(attrs={"autocomplete": "off"}))
+
+
+class ResendConfirmationForm(forms.Form):
+    email = forms.EmailField(label="Почта", max_length=254,
+                             widget=forms.EmailInput(attrs={"autocomplete": "email"}))
+
+
+@sensitive_variables()
+@transaction.atomic
+def requeue_confirmation(email):
+    account = find_account(email, lock=True)
+    if account is None or account.status != AccountStatus.PENDING:
+        return
+    now = timezone.now()
+    invalidate_confirmation_tokens(account.pk, now)
+    queue_confirmation(account, now)
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+@sensitive_post_parameters("token")
+@sensitive_variables()
+def confirm_registration(request):
+    form = ConfirmationForm(request.POST if request.method == "POST" else None)
+    data = {"confirmation_form": form, "resend_form": ResendConfirmationForm()}
+    if request.method == "POST":
+        if form.is_valid() and confirm_email(form.cleaned_data["token"]):
+            return render(request, "confirm_registration.html", {"confirmed": True})
+        data["invalid"] = True
+        return render(request, "confirm_registration.html", data, status=400)
+    return render(request, "confirm_registration.html", data)
+
+
+@never_cache
+@require_http_methods(["POST"])
+@sensitive_post_parameters("email")
+@sensitive_variables()
+def resend_confirmation(request):
+    form = ResendConfirmationForm(request.POST)
+    data = {"confirmation_form": ConfirmationForm(), "resend_form": form}
+    if not form.is_valid():
+        return render(request, "confirm_registration.html", data, status=400)
+    try:
+        requeue_confirmation(form.cleaned_data["email"])
+    except (DatabaseError, ObjectDoesNotExist, ValueError):
+        form.add_error(None, "Сервис временно недоступен, повторите позже.")
+        return render(request, "confirm_registration.html", data, status=503)
+    return render(request, "registration_queued.html", {"resend": True}, status=202)
