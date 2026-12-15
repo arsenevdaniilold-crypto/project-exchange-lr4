@@ -6,10 +6,12 @@ import secrets
 from django.contrib.auth.hashers import make_password
 from django.db.models import Value
 from django.db.models.functions import Lower
+from django.views.decorators.debug import sensitive_variables
 
 from modules.accounts.models import EmailToken, LoginLog, UserAccount, UserSession
 
 
+@sensitive_variables()
 def create_account(*, email, password, full_name, pd_consent_at, **directory):
     return UserAccount.objects.create(
         email=email.strip().lower(),
@@ -31,6 +33,7 @@ def token_digest(token):
     return hashlib.sha256(token.encode("ascii")).hexdigest()
 
 
+@sensitive_variables()
 def issue_email_token(*, user, purpose, expires_at):
     token = secrets.token_urlsafe(32)
     record = EmailToken.objects.create(

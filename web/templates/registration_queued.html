@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Подтверждение почты · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Подтвердите почту</h1>
+  <p>Письмо со ссылкой поставлено в очередь отправки. После подтверждения можно будет войти.</p>
+  <p><a href="{% url 'sign_in' %}">Перейти ко входу</a></p>
+</section>
+{% endblock %}
