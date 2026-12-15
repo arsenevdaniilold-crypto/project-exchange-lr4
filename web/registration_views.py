@@ -128,6 +128,17 @@ def requeue_confirmation(email):
     queue_confirmation(account, now)
 
 
+@sensitive_variables()
+@transaction.atomic
+def activate_registration(token):
+    account_id = confirm_email(token)
+    if account_id is None:
+        return False
+    record(user_id=account_id, action="update", entity_type="account", entity_id=account_id,
+           old_value={"status": "pending"}, new_value={"status": "active"})
+    return True
+
+
 @never_cache
 @require_http_methods(["GET", "POST"])
 @sensitive_post_parameters("token")
@@ -136,7 +147,7 @@ def confirm_registration(request):
     form = ConfirmationForm(request.POST if request.method == "POST" else None)
     data = {"confirmation_form": form, "resend_form": ResendConfirmationForm()}
     if request.method == "POST":
-        if form.is_valid() and confirm_email(form.cleaned_data["token"]):
+        if form.is_valid() and activate_registration(form.cleaned_data["token"]):
             return render(request, "confirm_registration.html", {"confirmed": True})
         data["invalid"] = True
         return render(request, "confirm_registration.html", data, status=400)

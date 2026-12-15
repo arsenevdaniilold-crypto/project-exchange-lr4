@@ -67,6 +67,22 @@ class ConfirmationTest(TestCase):
         self.assertIsNone(self.record.used_at)
         self.assertEqual(EmailToken.objects.count(), 1)
 
+    def test_resend_makes_a_live_link_unusable(self):
+        self.assertEqual(self.client.post(self.resend, {"email": self.account.email}).status_code, 202)
+        self.assertEqual(self.client.post(self.confirm, {"token": self.raw}).status_code, 400)
+        link = open_for_delivery(EmailOutbox.objects.get()).text.splitlines()[-1]
+        new_raw = parse_qs(urlsplit(link).fragment)["token"][0]
+        self.assertContains(self.client.post(self.confirm, {"token": new_raw}), "Почта подтверждена")
+
+    def test_activation_rolls_back_if_audit_fails(self):
+        with patch("web.registration_views.record", side_effect=RuntimeError("test audit failure")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(self.confirm, {"token": self.raw})
+        self.account.refresh_from_db()
+        self.record.refresh_from_db()
+        self.assertEqual(self.account.status, AccountStatus.PENDING)
+        self.assertIsNone(self.record.used_at)
+
     def test_resend_for_unknown_address_keeps_same_reply(self):
         result = self.client.post(self.resend, {"email": "unknown@example.test"})
         self.assertContains(result, "Если этот адрес ожидает подтверждения", status_code=202)
