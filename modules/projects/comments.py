@@ -18,7 +18,7 @@ def can_manage_comments(user_id, project):
 
 
 @transaction.atomic
-def publish_comment(*, user_id, project_id, body):
+def publish_comment(*, user_id, project_id, body, review_value=None):
     project = moderation_api.get_for_update(project_id)
     if project is None:
         raise ObjectDoesNotExist
@@ -28,8 +28,13 @@ def publish_comment(*, user_id, project_id, body):
     if user_id != project.author_id:
         author = users.get_user(project.author_id)
         if author and author["email"]:
-            notify(recipient_id=author["id"], kind=NotificationType.COMMENT, project_id=project_id,
-                   message=f"Новый комментарий к проекту «{project.title}».")
+            if review_value is None:
+                kind = NotificationType.COMMENT
+                message = f"Новый комментарий к проекту «{project.title}»."
+            else:
+                kind = NotificationType.GRADE
+                message = f"Новый отзыв к проекту «{project.title}» с оценкой {review_value} из 5."
+            notify(recipient_id=author["id"], kind=kind, project_id=project_id, message=message)
     record(user_id=user_id, action="create", entity_type="comment", entity_id=comment.pk,
            new_value={"project_id": project_id})
     return comment, can_manage_comments(user_id, project)
