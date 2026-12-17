@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Архивирование · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Удалить в архив</h1>
+  <p>{{ project.title }}</p>
+  <p><a href="{% url 'project_detail' project.pk %}">К карточке проекта</a></p>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Архивировать проект</button>
+  </form>
+</section>
+{% endblock %}

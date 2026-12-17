@@ -24,3 +24,10 @@ def can_edit_project(user_id, project):
         return True
     classroom = classes.get_class(project.study_class_id)
     return classroom is not None and permissions.is_moderator(user_id, classroom.department_id)
+
+
+def can_manage_project(user_id, project):
+    if user_id is None or project.archived_at is not None:
+        return False
+    classroom = classes.get_class(project.study_class_id)
+    return classroom is not None and permissions.is_moderator(user_id, classroom.department_id)

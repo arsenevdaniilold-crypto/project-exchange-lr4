@@ -18,6 +18,15 @@
   {% if project.status == "approved" and can_manage_comments %}
     <p><a href="{% url 'moderation_withdraw' project.pk %}">Снять с публикации</a></p>
   {% endif %}
+  {% if can_manage_comments %}
+    <p><a href="{% url 'project_archive' project.pk %}">Удалить в архив</a></p>
+  {% endif %}
+  {% if can_cancel_project %}
+    <form method="post" action="{% url 'project_cancel' project.pk %}">
+      {% csrf_token %}
+      <button type="submit">Отменить загрузку</button>
+    </form>
+  {% endif %}
   <p>Отметки «Нравится» — {{ like_count }}</p>
   {% if can_like %}
     <form method="post" action="{% url 'project_like' project.pk %}">

@@ -3,19 +3,18 @@
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
 from django.db import transaction
 
-from modules.access import permissions, users
+from modules.access import users
 from modules.audit.service import record
-from modules.classes import service as classes
 from modules.notifications.models import NotificationType
 from modules.notifications.service import notify
 
 from . import moderation_api, repository
 from .models import ProjectStatus
+from .permissions import can_manage_project
 
 
 def can_manage_comments(user_id, project):
-    classroom = classes.get_class(project.study_class_id)
-    return classroom is not None and permissions.is_moderator(user_id, classroom.department_id)
+    return can_manage_project(user_id, project)
 
 
 @transaction.atomic
