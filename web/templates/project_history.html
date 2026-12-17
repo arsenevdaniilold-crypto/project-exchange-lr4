@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}История изменений проекта · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>История изменений проекта</h1>
+  <p><a href="{% url 'project_detail' project.pk %}">К проекту «{{ project.title }}»</a></p>
+  {% for revision, changes in entries %}
+    <article>
+      <h2>{{ revision.created_at|date:"d.m.Y H:i" }} · Пользователь №{{ revision.editor_id }}</h2>
+      {% for label, previous, current in changes %}
+        <h3>{{ label }}</h3>
+        <dl>
+          <dt>До изменения</dt><dd>{{ previous|linebreaksbr }}</dd>
+          <dt>После изменения</dt><dd>{{ current|linebreaksbr }}</dd>
+        </dl>
+      {% endfor %}
+    </article>
+  {% empty %}
+    <p>Изменений пока нет.</p>
+  {% endfor %}
+  {% if page.has_other_pages %}
+    <nav aria-label="Страницы истории">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+      <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Далее</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

@@ -12,6 +12,7 @@ READ_WRITE_TABLES = {
     ("accounts", "login_log"): "SELECT, INSERT",
     ("audit", "audit_log"): "SELECT, INSERT",
     ("projects", "project"): "SELECT, INSERT, UPDATE",
+    ("projects", "project_revision"): "SELECT, INSERT",
 }
 
 

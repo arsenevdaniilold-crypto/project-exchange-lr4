@@ -48,6 +48,7 @@ class Project(models.Model):
     best_mark = models.CharField(max_length=9, choices=BestMark, null=True)
     locked_by = models.ForeignKey("accounts.UserAccount", on_delete=models.PROTECT, null=True, related_name="locked_projects")
     locked_at = models.DateTimeField(null=True)
+    lock_token = models.UUIDField(null=True, editable=False)
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(default=timezone.now)
     archived_at = models.DateTimeField(null=True)
@@ -72,6 +73,18 @@ class Project(models.Model):
             models.Index(fields=["author", "-created_at", "-id"], name="active_project_author_idx",
                          condition=Q(archived_at__isnull=True)),
         ]
+
+
+class ProjectRevision(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.PROTECT)
+    editor = models.ForeignKey("accounts.UserAccount", on_delete=models.PROTECT)
+    previous_values = models.JSONField()
+    current_values = models.JSONField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'projects"."project_revision'
+        indexes = [models.Index(fields=["project", "-created_at", "-id"], name="project_revision_history_idx")]
 
 
 class Comment(models.Model):

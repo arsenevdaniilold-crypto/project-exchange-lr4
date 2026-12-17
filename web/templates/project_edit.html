@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Редактирование проекта · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Редактирование проекта</h1>
+  <p><a href="{% url 'project_detail' project.pk %}">К проекту «{{ project.title }}»</a></p>
+  {% if form %}
+    <p>Блокировка снимается через {{ duration_minutes }} мин. бездействия.</p>
+    <form method="post" class="account-form" id="project-edit-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button name="action" value="save" type="submit">Сохранить</button>
+      <button name="action" value="cancel" type="submit" formnovalidate>Отменить редактирование</button>
+      <p role="status" id="project-edit-status"></p>
+    </form>
+    <script defer src="{% static 'web/project-edit.js' %}"></script>
+  {% elif lock_owner %}
+    <p role="status">Проект редактирует {{ lock_owner }}. Попробуйте открыть его позже.</p>
+  {% else %}
+    <p role="status">Блокировка завершилась или проект открыт в другой вкладке. Откройте редактирование заново.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button name="action" value="start" type="submit">Открыть редактирование</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}
