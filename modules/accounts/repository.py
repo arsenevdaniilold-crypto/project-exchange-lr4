@@ -47,15 +47,15 @@ def lock_account(user_id):
 
 
 @sensitive_variables()
-def find_confirmation_token(token):
+def find_email_token(token, purpose):
     return EmailToken.objects.filter(
-        token_hash=token_digest(token), purpose=EmailToken.Purpose.CONFIRM,
+        token_hash=token_digest(token), purpose=purpose,
     ).first()
 
 
-def invalidate_confirmation_tokens(user_id, used_at):
+def invalidate_email_tokens(user_id, purpose, used_at):
     EmailToken.objects.filter(
-        user_id=user_id, purpose=EmailToken.Purpose.CONFIRM, used_at__isnull=True,
+        user_id=user_id, purpose=purpose, used_at__isnull=True,
     ).update(used_at=used_at)
 
 
@@ -69,6 +69,10 @@ def find_session(token):
     return UserSession.objects.select_related("user").filter(
         token_hash=token_digest(token), ended_at__isnull=True,
     ).first()
+
+
+def end_sessions(user_id, at):
+    UserSession.objects.filter(user_id=user_id, ended_at__isnull=True).update(ended_at=at)
 
 
 def record_login(*, user, ip, success):

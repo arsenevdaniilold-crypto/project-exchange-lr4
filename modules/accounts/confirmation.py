@@ -7,24 +7,24 @@ from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
 from . import repository
-from .models import AccountStatus
+from .models import AccountStatus, EmailToken
 
 
-CONFIRMATION_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}")
+EMAIL_TOKEN_PATTERN = re.compile(r"[A-Za-z0-9_-]{43}")
 
 
 @sensitive_variables()
 @transaction.atomic
 def confirm_email(token):
-    if not CONFIRMATION_TOKEN_PATTERN.fullmatch(token):
+    if not EMAIL_TOKEN_PATTERN.fullmatch(token):
         return None
-    candidate = repository.find_confirmation_token(token)
+    candidate = repository.find_email_token(token, EmailToken.Purpose.CONFIRM)
     if candidate is None:
         return None
     account = repository.lock_account(candidate.user_id)
     if account is None or account.status != AccountStatus.PENDING:
         return None
-    current = repository.find_confirmation_token(token)
+    current = repository.find_email_token(token, EmailToken.Purpose.CONFIRM)
     now = timezone.now()
     if current is None or current.used_at is not None or current.expires_at <= now:
         return None

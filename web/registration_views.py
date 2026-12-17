@@ -13,7 +13,8 @@ from integrations.directory.ldap import DirectoryUnavailable, directory_from_env
 from modules.access.users import find_group_and_department
 from modules.accounts.confirmation import confirm_email
 from modules.accounts.models import AccountStatus, EmailToken
-from modules.accounts.repository import create_account, find_account, invalidate_confirmation_tokens, issue_email_token
+from modules.accounts.passwords import validate_account_password
+from modules.accounts.repository import create_account, find_account, invalidate_email_tokens, issue_email_token
 from modules.audit.service import record
 from modules.moderation.repository import get_setting
 from modules.notifications.mail_content import public_origin
@@ -52,7 +53,7 @@ class RegistrationForm(forms.Form):
     email = forms.EmailField(label="Почта", max_length=254,
                              widget=forms.EmailInput(attrs={"autocomplete": "email"}))
     password = forms.CharField(
-        label="Пароль", max_length=256, strip=False,
+        label="Пароль", max_length=256, strip=False, validators=[validate_account_password],
         help_text="Не меньше восьми символов, хотя бы одна буква и одна цифра.",
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
@@ -63,13 +64,6 @@ class RegistrationForm(forms.Form):
         if find_account(email) is not None:
             raise forms.ValidationError("Этот адрес уже зарегистрирован.")
         return email
-
-    def clean_password(self):
-        password = self.cleaned_data["password"]
-        if len(password) < 8 or not any(char.isalpha() for char in password) or not any(char.isdecimal() for char in password):
-            raise forms.ValidationError("Пароль должен содержать не меньше восьми символов, включая букву и цифру.")
-        return password
-
 
 @never_cache
 @require_http_methods(["GET", "POST"])
@@ -124,7 +118,7 @@ def requeue_confirmation(email):
     if account is None or account.status != AccountStatus.PENDING:
         return
     now = timezone.now()
-    invalidate_confirmation_tokens(account.pk, now)
+    invalidate_email_tokens(account.pk, EmailToken.Purpose.CONFIRM, now)
     queue_confirmation(account, now)
 
 
