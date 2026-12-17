@@ -37,6 +37,13 @@ def published_by_subject(subject_id):
     return published_projects().filter(subject_id=subject_id).order_by("-created_at", "-pk")
 
 
+def best_projects(subject_id=None):
+    results = published_projects().filter(best_mark__isnull=False).select_related("subject")
+    if subject_id is not None:
+        results = results.filter(subject_id=subject_id)
+    return results.order_by("-created_at", "-pk")
+
+
 def project_like_counts(project_ids):
     rows = ProjectLike.objects.filter(project_id__in=project_ids).values("project_id").annotate(total=Count("user_id"))
     return {row["project_id"]: row["total"] for row in rows}

@@ -6,6 +6,7 @@
   {% if account.full_name %}<p>{{ account.full_name }}</p>{% endif %}
   <p><a href="{% url 'class_list' %}">Мои классы</a></p>
   <p><a href="{% url 'project_search' %}">Поиск проектов</a></p>
+  <p><a href="{% url 'project_catalog' %}">Лучшие работы</a></p>
   {% if can_moderate %}<p><a href="{% url 'moderation_queue' %}">Очередь модерации</a></p>{% endif %}
   <h2>Мои проекты</h2>
   <p><a href="{% url 'project_upload' %}">Загрузить проект</a></p>
