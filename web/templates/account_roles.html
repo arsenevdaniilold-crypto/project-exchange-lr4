@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Роли пользователя · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Роли пользователя</h1>
+  <p><a href="{% url 'account_search' %}">К поиску учётной записи</a></p>
+  <p>{{ target.full_name|default:target.email }}</p>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <ul>
+    {% for assignment in assignments %}
+      <li>
+        {{ assignment.get_role_display }} · {{ assignment.department.name|default:"Весь университет" }}
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="assignment_id" value="{{ assignment.pk }}">
+          <button type="submit" name="action" value="revoke" aria-label="Снять роль {{ assignment.get_role_display }}">Снять</button>
+        </form>
+      </li>
+    {% empty %}
+      <li>Назначенных ролей в доступных подразделениях пока нет.</li>
+    {% endfor %}
+  </ul>
+  {% if target.status == "active" %}
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit" name="action" value="grant">Назначить роль</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

@@ -10,6 +10,7 @@ from django.views.decorators.debug import sensitive_post_parameters, sensitive_v
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from modules.accounts import authentication
+from modules.access.administration import can_manage_accounts
 from modules.moderation.decisions import moderation_department_ids
 from modules.moderation.grading import received_grades
 from modules.moderation.settings import can_manage_settings
@@ -76,6 +77,7 @@ def _render_cabinet(request, session):
     return render(request, "cabinet.html", {
         "account": session.user, "can_moderate": bool(moderation_department_ids(session.user_id)),
         "can_manage_settings": can_manage_settings(session.user_id),
+        "can_manage_accounts": can_manage_accounts(session.user_id),
         "page": page, "activity": author_activity(session.user_id),
         "entries": [(project, grades.get(project.pk, [])) for project in page],
     })
