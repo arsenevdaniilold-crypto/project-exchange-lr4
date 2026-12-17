@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Подразделение · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>{{ department.name }}</h1>
+  <p><a href="{% url 'department_tree' %}">К списку подразделений</a></p>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" name="action" value="rename">Сохранить название</button>
+    <button type="submit" name="action" value="delete" formnovalidate>Удалить подразделение</button>
+  </form>
+</section>
+{% endblock %}

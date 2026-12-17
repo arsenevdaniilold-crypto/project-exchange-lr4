@@ -29,3 +29,7 @@ def active_profiles(user_ids):
         UserAccount.objects.filter(pk__in=list(user_ids), status=AccountStatus.ACTIVE)
         .order_by("id").values(*PROFILE_FIELDS),
     )
+
+
+def has_department_members(department_id):
+    return UserAccount.objects.filter(department_id=department_id).exists()

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Подразделения · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Подразделения</h1>
+  <h2>{{ root.name }}</h2>
+  <ul>
+    {% for faculty, chairs in faculties %}
+      <li><a href="{% url 'department_editor' faculty.pk %}">{{ faculty.name }}</a>
+        {% if chairs %}
+          <ul>
+            {% for chair in chairs %}
+              <li><a href="{% url 'department_editor' chair.pk %}">{{ chair.name }}</a></li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li>Факультетов пока нет.</li>
+    {% endfor %}
+  </ul>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Добавить подразделение</button>
+  </form>
+</section>
+{% endblock %}

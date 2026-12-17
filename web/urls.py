@@ -10,6 +10,7 @@ from web import project_edit_views
 from web import password_reset_views
 from web.profile_views import profile
 from web import subject_admin_views
+from web import structure_views
 from web.settings_views import system_settings
 from web.registration_views import CONFIRMATION_PATH, confirm_registration, register, resend_confirmation
 
@@ -29,6 +30,8 @@ urlpatterns = [
     path("cabinet/settings/", system_settings, name="system_settings"),
     path("cabinet/subjects/", subject_admin_views.subjects_page, name="subjects_admin"),
     path("cabinet/subjects/<int:subject_id>/", subject_admin_views.subject_editor, name="subject_editor"),
+    path("cabinet/departments/", structure_views.department_tree, name="department_tree"),
+    path("cabinet/departments/<int:department_id>/", structure_views.department_editor, name="department_editor"),
     path("notifications/", notification_views.notification_list, name="notification_list"),
     path("notifications/read-all/", notification_views.read_all_notifications, name="notification_read_all"),
     path("notifications/<int:notice_id>/read/", notification_views.read_notification, name="notification_read_one"),
