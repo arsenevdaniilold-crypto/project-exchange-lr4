@@ -17,7 +17,9 @@ class RuntimeRoleTest(TestCase):
         cases = [
             ("public.django_migrations", "SELECT", "INSERT, UPDATE, DELETE, TRUNCATE"),
             ("accounts.login_log", "SELECT, INSERT", "UPDATE, DELETE, TRUNCATE"),
+            ("accounts.profile_name_revision", "SELECT, INSERT, DELETE", "UPDATE, TRUNCATE"),
             ("audit.audit_log", "SELECT, INSERT", "UPDATE, DELETE, TRUNCATE"),
+            ("projects.project_revision", "SELECT, INSERT", "UPDATE, DELETE, TRUNCATE"),
         ]
         with psycopg.connect(**parameters, autocommit=True) as db:
             self.assertEqual(db.execute("SELECT current_user").fetchone()[0], "lr4_runtime")
