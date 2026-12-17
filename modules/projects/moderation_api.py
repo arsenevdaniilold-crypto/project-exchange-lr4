@@ -53,7 +53,8 @@ def set_rating(project_id, rating):
 def set_best_mark(project_id, mark):
     if mark is not None and mark not in BestMark.values:
         raise ValidationError("Неизвестный тип отметки.")
-    if not repository.active_projects().filter(pk=project_id).update(best_mark=mark):
+    eligible = repository.active_projects() if mark is None else repository.published_projects()
+    if not eligible.filter(pk=project_id).update(best_mark=mark):
         raise ProjectChanged
 
 

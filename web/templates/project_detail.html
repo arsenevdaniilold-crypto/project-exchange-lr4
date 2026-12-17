@@ -17,6 +17,14 @@
   <p><a href="{% url 'project_download' project.pk %}">Скачать файл проекта</a></p>
   {% if project.status == "approved" and can_manage_comments %}
     <p><a href="{% url 'moderation_withdraw' project.pk %}">Снять с публикации</a></p>
+    <form method="post" action="{% url 'moderation_best_mark' project.pk %}">
+      {% csrf_token %}
+      {% if project.best_mark == "moderator" %}
+        <button name="action" value="unmark">Снять ручную отметку</button>
+      {% else %}
+        <button name="action" value="mark">Отметить лучшую работу</button>
+      {% endif %}
+    </form>
   {% endif %}
   {% if can_manage_comments %}
     <p><a href="{% url 'project_archive' project.pk %}">Удалить в архив</a></p>

@@ -6,6 +6,7 @@ from web import auth_views, class_views, comment_views, grade_views, moderation_
 from web.search_views import project_catalog, project_search
 from web import notification_views
 from web import project_archive_views
+from web.settings_views import system_settings
 from web.registration_views import CONFIRMATION_PATH, confirm_registration, register, resend_confirmation
 
 
@@ -17,6 +18,7 @@ urlpatterns = [
     path("register/resend/", resend_confirmation, name="resend_confirmation"),
     path("logout/", auth_views.sign_out, name="sign_out"),
     path("cabinet/", auth_views.cabinet, name="cabinet"),
+    path("cabinet/settings/", system_settings, name="system_settings"),
     path("notifications/", notification_views.notification_list, name="notification_list"),
     path("notifications/read-all/", notification_views.read_all_notifications, name="notification_read_all"),
     path("notifications/<int:notice_id>/read/", notification_views.read_notification, name="notification_read_one"),
@@ -38,4 +40,5 @@ urlpatterns = [
     path("moderation/", moderation_views.moderation_queue, name="moderation_queue"),
     path("moderation/<int:project_id>/", moderation_views.moderation_review, name="moderation_review"),
     path("moderation/<int:project_id>/withdraw/", moderation_views.moderation_withdraw, name="moderation_withdraw"),
+    path("moderation/<int:project_id>/best-mark/", moderation_views.moderation_best_mark, name="moderation_best_mark"),
 ]

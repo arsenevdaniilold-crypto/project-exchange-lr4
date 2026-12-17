@@ -12,6 +12,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from modules.accounts import authentication
 from modules.moderation.decisions import moderation_department_ids
 from modules.moderation.grading import received_grades
+from modules.moderation.settings import can_manage_settings
 from modules.projects.repository import author_activity, projects_by_author
 
 
@@ -73,6 +74,7 @@ def _render_cabinet(request, session):
     grades = received_grades(session.user_id, [project.pk for project in page])
     return render(request, "cabinet.html", {
         "account": session.user, "can_moderate": bool(moderation_department_ids(session.user_id)),
+        "can_manage_settings": can_manage_settings(session.user_id),
         "page": page, "activity": author_activity(session.user_id),
         "entries": [(project, grades.get(project.pk, [])) for project in page],
     })
