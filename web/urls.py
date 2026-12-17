@@ -26,6 +26,7 @@ urlpatterns = [
     path("projects/search/", project_search, name="project_search"),
     path("projects/<int:project_id>/", project_views.project_detail, name="project_detail"),
     path("projects/<int:project_id>/download/", project_views.project_download, name="project_download"),
+    path("projects/<int:project_id>/like/", project_views.project_like, name="project_like"),
     path("projects/<int:project_id>/grade/", grade_views.project_grade, name="project_grade"),
     path("projects/<int:project_id>/comments/", comment_views.add_project_comment, name="add_project_comment"),
     path("projects/<int:project_id>/comments/<int:comment_id>/delete/", comment_views.delete_project_comment,

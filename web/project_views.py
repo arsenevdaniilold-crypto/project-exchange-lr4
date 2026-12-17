@@ -1,14 +1,14 @@
 """Карточка проекта и потоковая выдача файла через сервер."""
 
-from django.core.exceptions import PermissionDenied
-from django.http import FileResponse, Http404
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied
+from django.http import FileResponse, Http404, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_safe
+from django.views.decorators.http import require_POST, require_safe
 
 from integrations.storage import ObjectNotFound, StorageUnavailable, storage_from_environment
 from modules.moderation import grading
-from modules.projects import comments, repository
+from modules.projects import comments, likes, repository
 from modules.projects.models import ProjectStatus
 from modules.projects.permissions import can_view_project
 from web.auth_views import request_account
@@ -45,6 +45,7 @@ def project_detail(request, project_id):
     if grading.can_grade(account.pk, project):
         grade_form = GradeForm(initial=grading.draft_grade(account.pk, project.pk))
     received = grading.received_grades(account.pk, [project.pk]) if project.author_id == account.pk else {}
+    marks = likes.project_likes(project.pk)
     return render(request, "project_detail.html", {
         "account": account, "project": project,
         "show_status_reason": project.author_id == account.pk,
@@ -53,7 +54,26 @@ def project_detail(request, project_id):
         "can_manage_comments": comments.can_manage_comments(account.pk, project),
         "grade_form": grade_form, "received_grades": received.get(project.pk, []),
         "visible_rating": grading.visible_rating(account.pk, project),
+        "like_count": marks.count(),
+        "can_like": project.author_id != account.pk and project.status == ProjectStatus.APPROVED,
+        "liked": marks.filter(user_id=account.pk).exists(),
     })
+
+
+@never_cache
+@require_POST
+def project_like(request, project_id):
+    account = request_account(request)
+    if account is None:
+        return redirect("sign_in")
+    action = request.POST.get("action")
+    if action not in {"like", "unlike"}:
+        return HttpResponseBadRequest("Выберите действие с отметкой.")
+    try:
+        likes.set_project_like(project_id=project_id, user_id=account.pk, selected=action == "like")
+    except ObjectDoesNotExist:
+        raise Http404 from None
+    return redirect("project_detail", project_id=project_id)
 
 
 @never_cache
