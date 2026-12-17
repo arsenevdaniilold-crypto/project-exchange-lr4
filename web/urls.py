@@ -4,6 +4,7 @@ from django.urls import path
 
 from web import auth_views, class_views, comment_views, grade_views, moderation_views, project_upload_views, project_views, views
 from web.search_views import project_search
+from web import notification_views
 from web.registration_views import CONFIRMATION_PATH, confirm_registration, register, resend_confirmation
 
 
@@ -15,6 +16,9 @@ urlpatterns = [
     path("register/resend/", resend_confirmation, name="resend_confirmation"),
     path("logout/", auth_views.sign_out, name="sign_out"),
     path("cabinet/", auth_views.cabinet, name="cabinet"),
+    path("notifications/", notification_views.notification_list, name="notification_list"),
+    path("notifications/read-all/", notification_views.read_all_notifications, name="notification_read_all"),
+    path("notifications/<int:notice_id>/read/", notification_views.read_notification, name="notification_read_one"),
     path("classes/", class_views.class_list, name="class_list"),
     path("classes/new/", class_views.class_create, name="class_create"),
     path("classes/<int:class_id>/", class_views.class_detail, name="class_detail"),
