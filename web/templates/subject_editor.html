@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Предмет · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Предмет «{{ subject.name }}»</h1>
+  <p><a href="{% url 'subjects_admin' %}">К справочнику</a></p>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" name="action" value="rename">Сохранить название</button>
+    <button type="submit" name="action" value="delete" formnovalidate>Удалить предмет</button>
+  </form>
+</section>
+{% endblock %}
