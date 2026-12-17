@@ -20,6 +20,7 @@
     <article>
       <h3><a href="{% url 'project_detail' project.pk %}">{{ project.title }}</a></h3>
       <p>{{ project.get_status_display }}{% if project.status_reason %} · {{ project.status_reason }}{% endif %}</p>
+      {% if project.edited_by_staff %}<p>Данные проекта обновлены модератором или администратором.</p>{% endif %}
       <p>Рейтинг: {{ project.rating|default_if_none:"пока нет" }} · Комментарии: {{ project.comment_count }} · Отметки: {{ project.like_count }}</p>
       {% if grades %}
         <ul>

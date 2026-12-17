@@ -1,8 +1,8 @@
 """Доступ к таблицам проектов с общим фильтром активных записей."""
 
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 
-from .models import Comment, Project, ProjectLike, ProjectStatus, Subject
+from .models import Comment, Project, ProjectLike, ProjectRevision, ProjectStatus, Subject
 
 
 def subjects():
@@ -21,6 +21,7 @@ def projects_by_author(user_id):
     return active_projects().filter(author_id=user_id).annotate(
         comment_count=Count("comment", filter=Q(comment__is_grade_feedback=False), distinct=True),
         like_count=Count("projectlike__user_id", distinct=True),
+        edited_by_staff=Exists(ProjectRevision.objects.filter(project_id=OuterRef("pk")).exclude(editor_id=user_id)),
     ).order_by("-created_at", "-pk")
 
 
@@ -62,6 +63,10 @@ def find_active_project(project_id, *, lock=False):
 
 def create_project(**fields):
     return Project.objects.create(**fields)
+
+
+def revisions_for_project(project_id):
+    return ProjectRevision.objects.filter(project_id=project_id).order_by("-created_at", "-pk")
 
 
 def project_has_file(key):

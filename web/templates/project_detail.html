@@ -15,6 +15,13 @@
   </dl>
   <p>{{ project.description|linebreaksbr }}</p>
   <p><a href="{% url 'project_download' project.pk %}">Скачать файл проекта</a></p>
+  {% if edited_by_staff %}<p>Данные проекта обновлены модератором или администратором.</p>{% endif %}
+  {% if can_edit_project %}
+    <form method="post" action="{% url 'project_edit' project.pk %}">
+      {% csrf_token %}
+      <button name="action" value="start" type="submit">Редактировать проект</button>
+    </form>
+  {% endif %}
   {% if project.status == "approved" and can_manage_comments %}
     <p><a href="{% url 'moderation_withdraw' project.pk %}">Снять с публикации</a></p>
     <form method="post" action="{% url 'moderation_best_mark' project.pk %}">
@@ -27,6 +34,7 @@
     </form>
   {% endif %}
   {% if can_manage_comments %}
+    <p><a href="{% url 'project_history' project.pk %}">История изменений</a></p>
     <p><a href="{% url 'project_archive' project.pk %}">Удалить в архив</a></p>
   {% endif %}
   {% if can_cancel_project %}

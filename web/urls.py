@@ -6,6 +6,7 @@ from web import auth_views, class_views, comment_views, grade_views, moderation_
 from web.search_views import project_catalog, project_search
 from web import notification_views
 from web import project_archive_views
+from web import project_edit_views
 from web.settings_views import system_settings
 from web.registration_views import CONFIRMATION_PATH, confirm_registration, register, resend_confirmation
 
@@ -29,6 +30,8 @@ urlpatterns = [
     path("projects/search/", project_search, name="project_search"),
     path("projects/catalog/", project_catalog, name="project_catalog"),
     path("projects/<int:project_id>/", project_views.project_detail, name="project_detail"),
+    path("projects/<int:project_id>/edit/", project_edit_views.project_edit, name="project_edit"),
+    path("projects/<int:project_id>/history/", project_edit_views.project_history, name="project_history"),
     path("projects/<int:project_id>/download/", project_views.project_download, name="project_download"),
     path("projects/<int:project_id>/like/", project_views.project_like, name="project_like"),
     path("projects/<int:project_id>/cancel/", project_archive_views.cancel_project, name="project_cancel"),

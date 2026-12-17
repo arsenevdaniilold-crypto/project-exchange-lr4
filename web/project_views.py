@@ -11,7 +11,7 @@ from modules.moderation import grading
 from modules.projects import comments, likes, repository
 from modules.projects.archive import can_cancel_project
 from modules.projects.models import ProjectStatus
-from modules.projects.permissions import can_view_project
+from modules.projects.permissions import can_edit_project, can_view_project
 from web.auth_views import request_account
 from web.comment_views import CommentForm
 from web.grade_views import GradeForm
@@ -62,6 +62,9 @@ def project_detail(request, project_id):
         "can_like": project.author_id != account.pk and project.status == ProjectStatus.APPROVED,
         "liked": marks.filter(user_id=account.pk).exists(),
         "can_cancel_project": can_cancel_project(account.pk, project),
+        "can_edit_project": can_edit_project(account.pk, project),
+        "edited_by_staff": project.author_id == account.pk
+        and repository.revisions_for_project(project.pk).exclude(editor_id=account.pk).exists(),
     })
 
 

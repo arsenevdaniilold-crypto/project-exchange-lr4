@@ -41,7 +41,8 @@ class ProjectStorageTests(TestCase):
     def test_tables_and_subjects(self):
         with connection.cursor() as cursor:
             cursor.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'projects'")
-            self.assertEqual({row[0] for row in cursor.fetchall()}, {"project", "subject", "comment", "project_like"})
+            self.assertEqual({row[0] for row in cursor.fetchall()},
+                             {"project", "subject", "comment", "project_like", "project_revision"})
         self.assertIn("Математика", repository.subjects().values_list("name", flat=True))
 
     def test_latest_status_and_archive_are_independent(self):

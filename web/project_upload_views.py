@@ -8,18 +8,15 @@ from common.uploads import UploadValidationError
 from integrations.storage import StorageUnavailable
 from modules.classes.models import MembershipRole
 from modules.classes.service import get_classes_of
-from modules.projects import repository
 from modules.projects.quota import DailyUploadLimitReached
 from modules.projects.upload import ProjectUploadFailed, upload_project
 from web.auth_views import request_account
+from web.project_forms import ProjectMetadataForm
 
 
-class ProjectUploadForm(forms.Form):
+class ProjectUploadForm(ProjectMetadataForm):
+    field_order = ["class_id", "subject_id", "title", "topic", "description", "attachment"]
     class_id = forms.IntegerField(label="Класс", min_value=1, widget=forms.Select)
-    subject_id = forms.TypedChoiceField(label="Предмет", coerce=int)
-    title = forms.CharField(label="Название проекта", max_length=180)
-    topic = forms.CharField(label="Тема", max_length=180)
-    description = forms.CharField(label="Описание", max_length=5000, widget=forms.Textarea(attrs={"rows": 4}))
     attachment = forms.FileField(
         label="Файл проекта", max_length=255,
         help_text="DOC, DOCX, XLS или XLSX, до 15 МБ.",
@@ -38,7 +35,6 @@ def project_upload(request):
     form.fields["class_id"].widget.choices = [("", "Выберите класс")] + [
         (member.study_class_id, member.study_class.name) for member in memberships
     ]
-    form.fields["subject_id"].choices = [("", "Выберите предмет")] + list(repository.subjects().values_list("pk", "name"))
     status = 200
     if request.method == "POST":
         status = 400
