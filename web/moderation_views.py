@@ -1,12 +1,12 @@
 from django import forms
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.core.paginator import Paginator
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from modules.moderation import decisions
+from modules.moderation import decisions, marks
 from modules.projects.models import ProjectStatus
 from modules.projects.moderation_api import ProjectChanged
 from web.auth_views import request_account
@@ -20,6 +20,24 @@ class DecisionForm(forms.Form):
 class WithdrawForm(forms.Form):
     category = forms.ChoiceField(label="Основание", choices=decisions.WithdrawalReason.choices)
     reason = forms.CharField(label="Причина снятия", max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
+
+
+@never_cache
+@require_POST
+def moderation_best_mark(request, project_id):
+    account = request_account(request)
+    if account is None:
+        return redirect("sign_in")
+    action = request.POST.get("action")
+    if action not in {"mark", "unmark"}:
+        return HttpResponseBadRequest("Выберите действие с отметкой.")
+    try:
+        marks.change_manual_mark(user_id=account.pk, project_id=project_id, selected=action == "mark")
+    except ObjectDoesNotExist:
+        raise Http404 from None
+    except ValidationError as invalid:
+        return HttpResponseBadRequest(invalid.messages[0])
+    return redirect("project_detail", project_id=project_id)
 
 
 @never_cache

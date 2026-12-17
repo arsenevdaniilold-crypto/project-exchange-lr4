@@ -40,11 +40,21 @@ def get_setting(key):
     return SystemSetting.objects.get(pk=key).value
 
 
+def settings_for(keys, *, lock=False):
+    rows = SystemSetting.objects.filter(pk__in=keys).order_by("pk")
+    return rows.select_for_update() if lock else rows
+
+
+def grade_totals(project_id):
+    totals = grades_for(project_id).aggregate(count=Count("value"), total=Sum("value"))
+    return totals["count"], totals["total"]
+
+
 def average_grade(project_id, *, minimum_count=1):
-    grades = grades_for(project_id).aggregate(count=Count("value"), total=Sum("value"))
-    if grades["count"] < minimum_count:
+    count, total = grade_totals(project_id)
+    if count < minimum_count:
         return None
-    return Decimal(grades["total"]) / grades["count"]
+    return Decimal(total) / count
 
 
 def public_averages(project_ids):

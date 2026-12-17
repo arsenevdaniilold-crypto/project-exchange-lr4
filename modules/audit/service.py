@@ -1,10 +1,13 @@
 """IAudit: запись изменений в транзакции вызывающего модуля."""
 
+import re
+
 from .models import AuditLog
 
 
 ACTION_CODES = {"create", "update", "delete", "cancel", "withdraw", "rollback"}
-ENTITY_TYPES = {"account", "class", "class_member", "comment", "department", "grade", "project", "role", "subject"}
+ENTITY_TYPES = {"account", "class", "class_member", "comment", "department", "grade", "project", "role", "subject",
+                "system_setting"}
 REASON_CODES = {"", "moderation_rejection", "unpublish", "user_request", "rule_violation", "retention"}
 STATE_VALUES = {
     "status": {"pending", "active", "blocked", "closed", "deleted", "approved", "rejected", "withdrawn"},
@@ -15,7 +18,7 @@ STATE_VALUES = {
 ID_FIELDS = {"class_id", "department_id", "group_id", "moderator_id", "project_id", "student_id", "subject_id", "user_id"}
 
 
-def _validate_snapshot(snapshot):
+def _validate_snapshot(snapshot, entity_type):
     if snapshot is None:
         return
     if not isinstance(snapshot, dict):
@@ -29,6 +32,12 @@ def _validate_snapshot(snapshot):
             continue
         if key == "value" and type(value) is int and 1 <= value <= 5:
             continue
+        if entity_type == "system_setting" and isinstance(value, str):
+            if key == "catalog_min_rating" and re.fullmatch(r"[1-5](?:\.[0-9]{1,2})?", value):
+                continue
+            if key in {"catalog_min_grades", "project_lock_minutes", "email_token_hours"} and re.fullmatch(
+                    r"[1-9][0-9]{0,6}", value):
+                continue
         raise ValueError("Недопустимое поле или значение журнала действий.")
 
 
@@ -36,8 +45,8 @@ def record(*, user_id, action, entity_type, entity_id, old_value=None, new_value
     """Записать технические значения, допустимые для журнала действий."""
     if action not in ACTION_CODES or entity_type not in ENTITY_TYPES or reason not in REASON_CODES:
         raise ValueError("Журнал принимает только установленные коды действий, объектов и причин.")
-    _validate_snapshot(old_value)
-    _validate_snapshot(new_value)
+    _validate_snapshot(old_value, entity_type)
+    _validate_snapshot(new_value, entity_type)
     return AuditLog.objects.create(
         user_id=user_id, action=action, entity_type=entity_type, entity_id=entity_id,
         old_value=old_value, new_value=new_value, reason=reason,
