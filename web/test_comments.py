@@ -1,3 +1,4 @@
+from decimal import Decimal
 from unittest.mock import patch
 
 from django.conf import settings
@@ -9,6 +10,9 @@ from modules.access.models import Department, DepartmentLevel, Role
 from modules.access.repository import assign_role
 from modules.accounts.models import UserAccount
 from modules.accounts.repository import issue_session
+from modules.classes.models import ClassMember, MembershipRole
+from modules.moderation.grading import grade_project
+from modules.moderation.models import Grade, GradeKind
 from modules.moderation.test_storage import create_grade_fixture
 from modules.notifications.models import EmailOutbox, Notification
 from modules.projects.models import Comment, Project, ProjectStatus
@@ -79,3 +83,44 @@ class ProjectCommentsTest(TestCase):
         self.assertEqual(response.status_code, 201)
         Project.objects.filter(pk=self.project.pk).update(archived_at=timezone.now())
         self.assertEqual(self.signed_in(self.reader).post(self.add_url, {"body": "Текст"}).status_code, 404)
+
+    def test_scored_review_replaces_previous_score_and_deletion_recalculates(self):
+        Project.objects.filter(pk=self.project.pk).update(status=ProjectStatus.APPROVED)
+        assign_role(user=self.moderator, role=Role.TEACHER, department=self.project.study_class.department)
+        ClassMember.objects.create(study_class=self.project.study_class, user=self.moderator,
+                                   member_role=MembershipRole.TEACHER)
+        grade_project(teacher_id=self.moderator.pk, project_id=self.project.pk, value=4, feedback="Закрытый отзыв")
+        reader = self.signed_in(self.reader)
+        detail = reverse("project_detail", args=[self.project.pk])
+        self.assertContains(reader.get(detail), "Оценка от 1 до 5")
+        self.assertRedirects(reader.post(self.add_url, {"body": "Хорошая работа", "value": 5}), detail)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.rating, Decimal("4.50"))
+        self.assertContains(reader.get(detail), "4,50")
+        notice = Notification.objects.get(project=self.project, type="grade", message__contains="с оценкой 5")
+        self.assertTrue(EmailOutbox.objects.filter(notification=notice, to_address=self.author.email).exists())
+        reader.post(self.add_url, {"body": "Уточнение", "value": 2})
+        review_grade = Grade.objects.get(project=self.project, author=self.reader, kind=GradeKind.REVIEW)
+        self.assertEqual(review_grade.value, 2)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.rating, Decimal("3.00"))
+
+        delete = reverse("delete_project_comment", args=[self.project.pk, review_grade.comment_id])
+        self.assertEqual(reader.post(delete).status_code, 403)
+        self.assertRedirects(self.signed_in(self.moderator).post(delete), detail)
+        self.assertFalse(Grade.objects.filter(pk=review_grade.pk).exists())
+        self.assertTrue(Comment.objects.filter(project=self.project, body="Хорошая работа").exists())
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.rating, Decimal("4.00"))
+
+    def test_own_project_and_out_of_range_scores_are_rejected(self):
+        Project.objects.filter(pk=self.project.pk).update(status=ProjectStatus.APPROVED)
+        owner = self.signed_in(self.author)
+        self.assertNotContains(owner.get(reverse("project_detail", args=[self.project.pk])), "Оценка от 1 до 5")
+        response = owner.post(self.add_url, {"body": "Своя работа", "value": 5}, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"], "Свой проект оценивать нельзя.")
+        response = self.signed_in(self.reader).post(self.add_url, {"body": "Текст", "value": 6})
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(Comment.objects.filter(project=self.project).exists())
+        self.assertFalse(Grade.objects.filter(project=self.project).exists())

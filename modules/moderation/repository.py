@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from django.db.models import Count, Sum
 
-from .models import Grade, SystemSetting
+from .models import Grade, GradeKind, SystemSetting
 
 
 def grades_for(project_id):
@@ -13,6 +13,10 @@ def grades_for(project_id):
 
 def find_grade(project_id, author_id):
     return grades_for(project_id).filter(author_id=author_id).first()
+
+
+def comment_review_grade(project_id, comment_id):
+    return grades_for(project_id).filter(comment_id=comment_id, kind=GradeKind.REVIEW).first()
 
 
 def create_grade(*, project_id, author_id, value, kind, comment_id=None):

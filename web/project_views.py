@@ -47,11 +47,14 @@ def project_detail(request, project_id):
         grade_form = GradeForm(initial=grading.draft_grade(account.pk, project.pk))
     received = grading.received_grades(account.pk, [project.pk]) if project.author_id == account.pk else {}
     marks = likes.project_likes(project.pk)
+    comment_form = None
+    if project.status == ProjectStatus.APPROVED:
+        comment_form = CommentForm(show_rating=project.author_id != account.pk)
     return render(request, "project_detail.html", {
         "account": account, "project": project,
         "show_status_reason": project.author_id == account.pk,
         "comments": repository.project_comments(project.pk),
-        "comment_form": CommentForm() if project.status == ProjectStatus.APPROVED else None,
+        "comment_form": comment_form,
         "can_manage_comments": comments.can_manage_comments(account.pk, project),
         "grade_form": grade_form, "received_grades": received.get(project.pk, []),
         "visible_rating": grading.visible_rating(account.pk, project),
