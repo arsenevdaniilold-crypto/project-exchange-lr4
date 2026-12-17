@@ -15,6 +15,17 @@
   </dl>
   <p>{{ project.description|linebreaksbr }}</p>
   <p><a href="{% url 'project_download' project.pk %}">Скачать файл проекта</a></p>
+  <p>Отметки «Нравится» — {{ like_count }}</p>
+  {% if can_like %}
+    <form method="post" action="{% url 'project_like' project.pk %}">
+      {% csrf_token %}
+      {% if liked %}
+        <button name="action" value="unlike">Снять отметку</button>
+      {% else %}
+        <button name="action" value="like">Нравится</button>
+      {% endif %}
+    </form>
+  {% endif %}
   {% if grade_form %}
     <h2>Оценить проект</h2>
     <form method="post" action="{% url 'project_grade' project.pk %}" class="account-form">
