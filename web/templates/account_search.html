@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Управление учётными записями · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Управление учётными записями</h1>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Найти учётную запись</button>
+  </form>
+</section>
+{% endblock %}
