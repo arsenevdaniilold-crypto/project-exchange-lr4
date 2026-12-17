@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Справочник предметов · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Справочник предметов</h1>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Добавить предмет</button>
+  </form>
+  <ul>
+    {% for subject in page %}
+      <li><a href="{% url 'subject_editor' subject.pk %}">{{ subject.name }}</a></li>
+    {% empty %}
+      <li>В справочнике пока нет предметов.</li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+    <nav aria-label="Страницы справочника">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+      <span>{{ page.number }} из {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Далее</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

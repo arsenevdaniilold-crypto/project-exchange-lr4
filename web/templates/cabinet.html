@@ -7,7 +7,10 @@
   <p><a href="{% url 'project_search' %}">Поиск проектов</a></p>
   <p><a href="{% url 'project_catalog' %}">Лучшие работы</a></p>
   {% if can_moderate %}<p><a href="{% url 'moderation_queue' %}">Очередь модерации</a></p>{% endif %}
-  {% if can_manage_settings %}<p><a href="{% url 'system_settings' %}">Настройки системы</a></p>{% endif %}
+  {% if can_manage_settings %}
+    <p><a href="{% url 'system_settings' %}">Настройки системы</a></p>
+    <p><a href="{% url 'subjects_admin' %}">Справочник предметов</a></p>
+  {% endif %}
   <h2>Мои проекты</h2>
   <p><a href="{% url 'project_upload' %}">Загрузить проект</a></p>
   <dl>
