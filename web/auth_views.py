@@ -17,7 +17,8 @@ from modules.projects.repository import author_activity, projects_by_author
 
 
 class SignInForm(forms.Form):
-    email = forms.EmailField(label="Почта", widget=forms.EmailInput(attrs={"autocomplete": "username"}))
+    email = forms.EmailField(label="Почта", max_length=254,
+                             widget=forms.EmailInput(attrs={"autocomplete": "username"}))
     password = forms.CharField(
         label="Пароль", max_length=256, strip=False,
         widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
@@ -49,7 +50,7 @@ def sign_in(request):
                 return response
             error = result.error
         else:
-            authentication.record_invalid_attempt(ip)
+            authentication.record_invalid_attempt(ip, email=form.cleaned_data.get("email"))
             error = authentication.INVALID_CREDENTIALS
     return render(request, "sign_in.html", {"form": form, "error": error})
 

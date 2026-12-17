@@ -24,6 +24,7 @@ class UserAccount(models.Model):
     group_id = models.PositiveBigIntegerField(null=True)
     pd_consent_at = models.DateTimeField(null=True)
     registered_at = models.DateTimeField(default=timezone.now)
+    last_login_alert_at = models.DateTimeField(null=True)
 
     class Meta:
         db_table = 'accounts"."user_account'
@@ -97,3 +98,4 @@ class LoginLog(models.Model):
 
     class Meta:
         db_table = 'accounts"."login_log'
+        indexes = [models.Index(fields=["user", "-attempted_at"], name="login_user_recent_attempts_idx")]
