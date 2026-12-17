@@ -7,6 +7,7 @@ from web.search_views import project_catalog, project_search
 from web import notification_views
 from web import project_archive_views
 from web import project_edit_views
+from web import password_reset_views
 from web.settings_views import system_settings
 from web.registration_views import CONFIRMATION_PATH, confirm_registration, register, resend_confirmation
 
@@ -14,6 +15,8 @@ from web.registration_views import CONFIRMATION_PATH, confirm_registration, regi
 urlpatterns = [
     path("", views.home, name="home"),
     path("login/", auth_views.sign_in, name="sign_in"),
+    path("password/reset/", password_reset_views.request_password_reset, name="password_reset_request"),
+    path("password/reset/complete/", password_reset_views.complete_password_reset, name="password_reset_complete"),
     path("register/", register, name="register"),
     path(CONFIRMATION_PATH.lstrip("/"), confirm_registration, name="confirm_registration"),
     path("register/resend/", resend_confirmation, name="resend_confirmation"),

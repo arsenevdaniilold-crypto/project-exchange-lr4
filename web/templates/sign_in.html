@@ -9,6 +9,7 @@
     {{ form.as_p }}
     <button type="submit">Войти</button>
   </form>
+  <p><a href="{% url 'password_reset_request' %}">Забыли пароль?</a></p>
   <p><a href="{% url 'register' %}">Создать учётную запись</a></p>
 </section>
 {% endblock %}
