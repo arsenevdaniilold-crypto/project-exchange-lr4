@@ -54,6 +54,27 @@ class ModerationPageTest(TestCase):
     def setUp(self):
         self.item = reverse("moderation_review", args=[self.project.pk])
 
+    def test_withdrawal_requires_scope_and_reason_and_hides_publication(self):
+        project_id = self.project.pk
+        reviewer = self.signed_in(self.reviewer)
+        self.assertEqual(reviewer.post(self.item, {"decision": "approved"}).status_code, 302)
+        url = reverse("moderation_withdraw", args=[project_id])
+        self.assertEqual(self.signed_in(self.student).post(url, {"reason": "Текст"}).status_code, 403)
+        self.assertEqual(self.signed_in(self.outsider).post(url, {"reason": "Текст"}).status_code, 403)
+        self.assertEqual(reviewer.post(url, {"category": "user_request", "reason": "  "}).status_code, 400)
+        self.assertEqual(reviewer.post(url, {"category": "user_request", "reason": "Просьба заказчика."}).status_code, 302)
+        self.project.refresh_from_db()
+        self.assertEqual(self.project.status, ProjectStatus.WITHDRAWN)
+        self.assertEqual(self.project.status_reason, "Просьба заказчика.")
+        self.assertFalse(published_projects().filter(pk=project_id).exists())
+        results = self.signed_in(self.student).get(reverse("project_search"), {"subject": self.project.subject_id})
+        self.assertNotContains(results, self.project.title)
+        audit = AuditLog.objects.get(entity_type="project", entity_id=project_id, action="withdraw")
+        self.assertEqual((audit.user_id, audit.reason), (self.reviewer.pk, "user_request"))
+        self.assertTrue(Notification.objects.filter(project=self.project, recipient=self.student,
+                                                    message__contains="Просьба заказчика.").exists())
+        self.assertEqual(reviewer.post(url, {"reason": "Повтор"}).status_code, 409)
+
     def test_queue_excludes_archive_and_outside_scope(self):
         queue = reverse("moderation_queue")
         scoped = self.signed_in(self.reviewer).get(queue)

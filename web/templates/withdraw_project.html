@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Снятие с публикации · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Снять с публикации</h1>
+  <p>{{ project.title }}</p>
+  <p><a href="{% url 'project_detail' project.pk %}">К карточке проекта</a></p>
+  {% if unavailable %}
+    <p role="alert">Проект уже снят или ещё не опубликован.</p>
+  {% else %}
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Снять с публикации</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

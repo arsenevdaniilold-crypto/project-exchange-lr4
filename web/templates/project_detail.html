@@ -15,6 +15,9 @@
   </dl>
   <p>{{ project.description|linebreaksbr }}</p>
   <p><a href="{% url 'project_download' project.pk %}">Скачать файл проекта</a></p>
+  {% if project.status == "approved" and can_manage_comments %}
+    <p><a href="{% url 'moderation_withdraw' project.pk %}">Снять с публикации</a></p>
+  {% endif %}
   <p>Отметки «Нравится» — {{ like_count }}</p>
   {% if can_like %}
     <form method="post" action="{% url 'project_like' project.pk %}">

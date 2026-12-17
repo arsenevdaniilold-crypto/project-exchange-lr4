@@ -17,6 +17,37 @@ class DecisionForm(forms.Form):
     reason = forms.CharField(label="Причина отклонения", required=False, max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
 
 
+class WithdrawForm(forms.Form):
+    category = forms.ChoiceField(label="Основание", choices=decisions.WithdrawalReason.choices)
+    reason = forms.CharField(label="Причина снятия", max_length=500, widget=forms.Textarea(attrs={"rows": 3}))
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def moderation_withdraw(request, project_id):
+    account = request_account(request)
+    if account is None:
+        return redirect("sign_in")
+    form = WithdrawForm(request.POST if request.method == "POST" else None)
+    status = 200
+    try:
+        project = decisions.read_for_review(account.pk, project_id)
+        if project.status != ProjectStatus.APPROVED:
+            raise ProjectChanged
+        if request.method == "POST":
+            status = 400
+            if form.is_valid():
+                decisions.withdraw(moderator_id=account.pk, project_id=project_id, **form.cleaned_data)
+                return redirect("project_detail", project_id=project_id)
+    except ObjectDoesNotExist:
+        raise Http404 from None
+    except ProjectChanged:
+        return render(request, "withdraw_project.html", {
+            "account": account, "project": project, "unavailable": True,
+        }, status=409)
+    return render(request, "withdraw_project.html", {"account": account, "project": project, "form": form}, status=status)
+
+
 @never_cache
 @require_safe
 def moderation_queue(request):

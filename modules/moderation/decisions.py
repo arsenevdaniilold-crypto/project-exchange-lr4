@@ -2,6 +2,7 @@
 
 from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.db import transaction
+from django.db.models import TextChoices
 
 from modules.access import permissions, users
 from modules.access.models import Role
@@ -11,6 +12,12 @@ from modules.notifications.models import NotificationType
 from modules.notifications.service import notify
 from modules.projects import moderation_api, repository
 from modules.projects.models import ProjectStatus
+
+
+class WithdrawalReason(TextChoices):
+    RULE_VIOLATION = "rule_violation", "Нарушение правил публикации"
+    USER_REQUEST = "user_request", "Запрос пользователя"
+    OTHER = "unpublish", "Другая причина"
 
 
 def moderation_department_ids(moderator_id):
@@ -68,3 +75,21 @@ def decide(*, moderator_id, project_id, status, reason=""):
         new_value={"status": status, "moderator_id": moderator_id},
         reason="moderation_rejection" if status == ProjectStatus.REJECTED else "",
     )
+
+
+@transaction.atomic
+def withdraw(*, moderator_id, project_id, reason, category):
+    project = _read_in_scope(moderator_id, moderation_api.get_for_update(project_id))
+    if category not in WithdrawalReason.values:
+        raise ValidationError("Выберите основание снятия.")
+    moderation_api.change_status(
+        project_id=project.pk, expected_status=ProjectStatus.APPROVED, status=ProjectStatus.WITHDRAWN,
+        moderator_id=moderator_id, reason=reason,
+    )
+    author = users.get_user(project.author_id)
+    if author and author["email"]:
+        notify(recipient_id=author["id"], kind=NotificationType.MODERATION, project_id=project.pk,
+               message=f"Проект «{project.title}» снят с публикации. Причина: {reason.strip()}")
+    record(user_id=moderator_id, action="withdraw", entity_type="project", entity_id=project.pk,
+           old_value={"status": "approved", "moderator_id": project.moderator_id},
+           new_value={"status": "withdrawn", "moderator_id": moderator_id}, reason=category)
