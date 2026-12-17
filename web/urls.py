@@ -33,4 +33,5 @@ urlpatterns = [
          name="delete_project_comment"),
     path("moderation/", moderation_views.moderation_queue, name="moderation_queue"),
     path("moderation/<int:project_id>/", moderation_views.moderation_review, name="moderation_review"),
+    path("moderation/<int:project_id>/withdraw/", moderation_views.moderation_withdraw, name="moderation_withdraw"),
 ]
