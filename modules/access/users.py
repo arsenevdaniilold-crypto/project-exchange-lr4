@@ -9,6 +9,12 @@ def get_user(user_id):
     return directory_data.get_profile(user_id)
 
 
+def profile_affiliation(group_id, department_id):
+    group = repository.get_group(group_id) if group_id else None
+    department = repository.get_department(department_id) if department_id else None
+    return {"group": group.name if group else "", "department": department.name if department else ""}
+
+
 def find_active_user(email):
     return directory_data.find_active_profile(email)
 

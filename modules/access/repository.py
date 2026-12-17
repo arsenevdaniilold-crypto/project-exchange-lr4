@@ -10,6 +10,10 @@ def get_department(department_id):
     return Department.objects.filter(pk=department_id).first()
 
 
+def get_group(group_id):
+    return StudyGroup.objects.filter(pk=group_id).first()
+
+
 def find_group(ad_dn):
     return groups_matching_dns([ad_dn]).select_related("department").first()
 

@@ -15,6 +15,7 @@
       <nav aria-label="Учётная запись">
         {% if account %}
           {% unread_count account.pk as unread %}
+          <a href="{% url 'profile' %}">{{ account.full_name|default:"Профиль" }}</a>
           <a href="{% url 'notification_list' %}">Уведомления ({{ unread }})</a>
           <form method="post" action="{% url 'sign_out' %}">
             {% csrf_token %}

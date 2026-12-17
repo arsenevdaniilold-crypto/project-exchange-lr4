@@ -47,6 +47,16 @@ class UserAccount(models.Model):
         ]
 
 
+class ProfileNameRevision(models.Model):
+    user = models.ForeignKey(UserAccount, on_delete=models.PROTECT)
+    previous_name = models.CharField(max_length=180, null=True)
+    current_name = models.CharField(max_length=180)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = 'accounts"."profile_name_revision'
+
+
 class UserSession(models.Model):
     user = models.ForeignKey(UserAccount, on_delete=models.PROTECT)
     token_hash = models.CharField(max_length=64, unique=True)
