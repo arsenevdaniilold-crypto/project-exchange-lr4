@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Профиль · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Профиль</h1>
+  <dl>
+    <dt>Почта</dt><dd>{{ account.email|default:"Не указана" }}</dd>
+    <dt>Группа</dt><dd>{{ group|default:"Не указана" }}</dd>
+    <dt>Кафедра</dt><dd>{{ department|default:"Не указана" }}</dd>
+  </dl>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Сохранить имя</button>
+  </form>
+</section>
+{% endblock %}

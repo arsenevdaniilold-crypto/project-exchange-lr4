@@ -10,6 +10,7 @@ RUNTIME_ROLE = "lr4_runtime"
 SCHEMAS = ("accounts", "access_control", "classes", "projects", "moderation", "notifications", "reports", "audit")
 READ_WRITE_TABLES = {
     ("accounts", "login_log"): "SELECT, INSERT",
+    ("accounts", "profile_name_revision"): "SELECT, INSERT, DELETE",
     ("audit", "audit_log"): "SELECT, INSERT",
     ("projects", "project"): "SELECT, INSERT, UPDATE",
     ("projects", "project_revision"): "SELECT, INSERT",

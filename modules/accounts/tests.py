@@ -58,7 +58,7 @@ class AccountRepositoryTests(TestCase):
             cursor.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'accounts'")
             self.assertEqual(
                 {row[0] for row in cursor.fetchall()},
-                {"user_account", "user_session", "email_token", "login_log"},
+                {"user_account", "user_session", "email_token", "login_log", "profile_name_revision"},
             )
         for invalid_hash in ("plain", "bcrypt_sha256$still-not-a-hash"):
             with self.subTest(invalid_hash=invalid_hash), self.assertRaises(IntegrityError), transaction.atomic():

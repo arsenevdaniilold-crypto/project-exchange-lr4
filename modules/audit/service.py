@@ -15,8 +15,8 @@ STATE_VALUES = {
     "kind": {"teacher", "review"},
     "best_mark": {"auto", "moderator"},
 }
-ID_FIELDS = {"class_id", "department_id", "group_id", "moderator_id", "project_id", "revision_id", "student_id",
-             "subject_id", "user_id"}
+ID_FIELDS = {"class_id", "department_id", "group_id", "moderator_id", "profile_name_revision_id", "project_id",
+             "revision_id", "student_id", "subject_id", "user_id"}
 
 
 def _validate_snapshot(snapshot, entity_type):

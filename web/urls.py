@@ -8,6 +8,7 @@ from web import notification_views
 from web import project_archive_views
 from web import project_edit_views
 from web import password_reset_views
+from web.profile_views import profile
 from web.settings_views import system_settings
 from web.registration_views import CONFIRMATION_PATH, confirm_registration, register, resend_confirmation
 
@@ -22,6 +23,8 @@ urlpatterns = [
     path("register/resend/", resend_confirmation, name="resend_confirmation"),
     path("logout/", auth_views.sign_out, name="sign_out"),
     path("cabinet/", auth_views.cabinet, name="cabinet"),
+    path("profile/", profile, name="profile"),
+    path("profile/<int:user_id>/", profile, name="profile_by_id"),
     path("cabinet/settings/", system_settings, name="system_settings"),
     path("notifications/", notification_views.notification_list, name="notification_list"),
     path("notifications/read-all/", notification_views.read_all_notifications, name="notification_read_all"),

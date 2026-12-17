@@ -3,7 +3,6 @@
 {% block content %}
 <section class="intro">
   <h1>Личный кабинет</h1>
-  {% if account.full_name %}<p>{{ account.full_name }}</p>{% endif %}
   <p><a href="{% url 'class_list' %}">Мои классы</a></p>
   <p><a href="{% url 'project_search' %}">Поиск проектов</a></p>
   <p><a href="{% url 'project_catalog' %}">Лучшие работы</a></p>
