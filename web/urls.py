@@ -35,6 +35,7 @@ urlpatterns = [
     path("cabinet/departments/<int:department_id>/", structure_views.department_editor, name="department_editor"),
     path("cabinet/accounts/", account_admin_views.account_search, name="account_search"),
     path("cabinet/accounts/<int:user_id>/roles/", account_admin_views.account_roles, name="account_roles"),
+    path("cabinet/accounts/<int:user_id>/status/", account_admin_views.account_status_view, name="account_status"),
     path("notifications/", notification_views.notification_list, name="notification_list"),
     path("notifications/read-all/", notification_views.read_all_notifications, name="notification_read_all"),
     path("notifications/<int:notice_id>/read/", notification_views.read_notification, name="notification_read_one"),

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Статус учётной записи · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Статус учётной записи</h1>
+  <p>{{ target.full_name|default:target.email }} · {{ target_status }}</p>
+  <p><a href="{% url 'account_roles' target.id %}">К ролям пользователя</a></p>
+  {% if form %}
+    <form method="post" class="account-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Подтвердить действие</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

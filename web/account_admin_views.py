@@ -6,8 +6,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods
 
-from modules.access import administration, permissions, role_admin, users
+from modules.access import account_status, administration, permissions, role_admin, users
 from modules.access.models import Role
+from modules.accounts.models import AccountStatus
 from modules.accounts.repository import find_account
 from web.auth_views import request_account
 
@@ -23,6 +24,22 @@ class RoleGrantForm(forms.Form):
 
 class RoleRevokeForm(forms.Form):
     assignment_id = forms.IntegerField(min_value=1)
+
+
+class AccountStatusForm(forms.Form):
+    status = forms.ChoiceField(label="Действие")
+    reason = forms.ChoiceField(label="Основание", choices=[("", "Выберите основание"), *account_status.StatusReason.choices])
+
+
+def _manageable_user(actor_id, user_id):
+    if not administration.can_manage_accounts(actor_id):
+        raise PermissionDenied
+    target = users.get_user(user_id)
+    if target is None:
+        raise Http404
+    if not permissions.has_role(actor_id, Role.ADMIN, target["department_id"]):
+        raise PermissionDenied
+    return target
 
 
 @never_cache
@@ -53,13 +70,7 @@ def account_roles(request, user_id):
     actor = request_account(request)
     if actor is None:
         return redirect("sign_in")
-    if not administration.can_manage_accounts(actor.pk):
-        raise PermissionDenied
-    target = users.get_user(user_id)
-    if target is None:
-        raise Http404
-    if not permissions.has_role(actor.pk, Role.ADMIN, target["department_id"]):
-        raise PermissionDenied
+    target = _manageable_user(actor.pk, user_id)
     action = request.POST.get("action")
     departments = permissions.departments_for_role(actor.pk, Role.ADMIN)
     form = RoleGrantForm(request.POST if action == "grant" else None)
@@ -86,4 +97,35 @@ def account_roles(request, user_id):
     return render(request, "account_roles.html", {
         "account": actor, "target": target, "form": form, "error": error,
         "assignments": role_admin.visible_roles(actor.pk, user_id, departments),
+        "can_change_status": administration.can_change_account_status(actor.pk, user_id, target["department_id"]),
+    }, status=status)
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def account_status_view(request, user_id):
+    actor = request_account(request)
+    if actor is None:
+        return redirect("sign_in")
+    target = _manageable_user(actor.pk, user_id)
+    if not administration.can_change_account_status(actor.pk, user_id, target["department_id"]):
+        raise PermissionDenied
+    choices = account_status.status_choices(target["status"])
+    form = AccountStatusForm(request.POST if request.method == "POST" else None)
+    form.fields["status"].choices = [("", "Выберите действие"), *choices]
+    status = 200
+    if request.method == "POST":
+        status = 400
+        if form.is_valid():
+            try:
+                account_status.change_status(admin_id=actor.pk, user_id=user_id, **form.cleaned_data)
+            except ObjectDoesNotExist:
+                raise Http404 from None
+            except ValidationError as invalid:
+                form.add_error(None, invalid)
+            else:
+                return redirect("account_status", user_id=user_id)
+    return render(request, "account_status.html", {
+        "account": actor, "target": target, "target_status": AccountStatus(target["status"]).label,
+        "form": form if choices else None,
     }, status=status)
