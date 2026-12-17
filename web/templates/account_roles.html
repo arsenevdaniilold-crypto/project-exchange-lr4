@@ -5,6 +5,7 @@
   <h1>Роли пользователя</h1>
   <p><a href="{% url 'account_search' %}">К поиску учётной записи</a></p>
   <p>{{ target.full_name|default:target.email }}</p>
+  {% if can_change_status %}<p><a href="{% url 'account_status' target.id %}">Статус учётной записи</a></p>{% endif %}
   {% if error %}<p role="alert">{{ error }}</p>{% endif %}
   <ul>
     {% for assignment in assignments %}

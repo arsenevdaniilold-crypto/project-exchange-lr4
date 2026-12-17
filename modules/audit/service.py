@@ -8,7 +8,8 @@ from .models import AuditLog
 ACTION_CODES = {"create", "update", "delete", "cancel", "withdraw", "rollback"}
 ENTITY_TYPES = {"account", "class", "class_member", "comment", "department", "grade", "project", "role", "subject",
                 "system_setting"}
-REASON_CODES = {"", "moderation_rejection", "unpublish", "user_request", "rule_violation", "retention", "password_reset"}
+REASON_CODES = {"", "moderation_rejection", "unpublish", "user_request", "rule_violation", "retention", "password_reset",
+                "security", "departure", "administrative_decision"}
 STATE_VALUES = {
     "status": {"pending", "active", "blocked", "closed", "deleted", "approved", "rejected", "withdrawn"},
     "role": {"admin", "moderator", "manager", "teacher", "student"},
