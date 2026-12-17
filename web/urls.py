@@ -3,7 +3,7 @@
 from django.urls import path
 
 from web import auth_views, class_views, comment_views, grade_views, moderation_views, project_upload_views, project_views, views
-from web.search_views import project_search
+from web.search_views import project_catalog, project_search
 from web import notification_views
 from web import project_archive_views
 from web.registration_views import CONFIRMATION_PATH, confirm_registration, register, resend_confirmation
@@ -25,6 +25,7 @@ urlpatterns = [
     path("classes/<int:class_id>/", class_views.class_detail, name="class_detail"),
     path("projects/upload/", project_upload_views.project_upload, name="project_upload"),
     path("projects/search/", project_search, name="project_search"),
+    path("projects/catalog/", project_catalog, name="project_catalog"),
     path("projects/<int:project_id>/", project_views.project_detail, name="project_detail"),
     path("projects/<int:project_id>/download/", project_views.project_download, name="project_download"),
     path("projects/<int:project_id>/like/", project_views.project_like, name="project_like"),
