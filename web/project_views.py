@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST, require_safe
 from integrations.storage import ObjectNotFound, StorageUnavailable, storage_from_environment
 from modules.moderation import grading
 from modules.projects import comments, likes, repository
+from modules.projects.archive import can_cancel_project
 from modules.projects.models import ProjectStatus
 from modules.projects.permissions import can_view_project
 from web.auth_views import request_account
@@ -57,6 +58,7 @@ def project_detail(request, project_id):
         "like_count": marks.count(),
         "can_like": project.author_id != account.pk and project.status == ProjectStatus.APPROVED,
         "liked": marks.filter(user_id=account.pk).exists(),
+        "can_cancel_project": can_cancel_project(account.pk, project),
     })
 
 
