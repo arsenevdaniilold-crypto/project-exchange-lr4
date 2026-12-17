@@ -2,6 +2,7 @@ from django import forms
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables
 from django.views.decorators.http import require_http_methods
 
 from modules.access.users import profile_affiliation
@@ -16,6 +17,8 @@ class ProfileForm(forms.Form):
 
 @never_cache
 @require_http_methods(["GET", "POST"])
+@sensitive_post_parameters("full_name")
+@sensitive_variables()
 def profile(request, user_id=None):
     account = request_account(request)
     if account is None:

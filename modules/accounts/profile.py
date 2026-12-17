@@ -2,6 +2,7 @@
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.views.decorators.debug import sensitive_variables
 
 from modules.audit.service import record
 
@@ -9,6 +10,7 @@ from .models import AccountStatus, ProfileNameRevision
 from .repository import lock_account
 
 
+@sensitive_variables()
 @transaction.atomic
 def change_name(user_id, full_name):
     account = lock_account(user_id)
