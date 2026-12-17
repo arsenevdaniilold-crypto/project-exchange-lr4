@@ -1,4 +1,4 @@
-{% load static %}
+{% load static notification_tags %}
 <!doctype html>
 <html lang="ru">
 <head>
@@ -14,6 +14,8 @@
       {% block navigation %}
       <nav aria-label="Учётная запись">
         {% if account %}
+          {% unread_count account.pk as unread %}
+          <a href="{% url 'notification_list' %}">Уведомления ({{ unread }})</a>
           <form method="post" action="{% url 'sign_out' %}">
             {% csrf_token %}
             <button type="submit">Выйти</button>

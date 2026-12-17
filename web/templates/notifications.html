@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Уведомления · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Уведомления</h1>
+  <p><a href="{% url 'cabinet' %}">Личный кабинет</a></p>
+  {% if page.paginator.count %}
+    <form method="post" action="{% url 'notification_read_all' %}">
+      {% csrf_token %}
+      <button type="submit">Отметить все прочитанными</button>
+    </form>
+  {% endif %}
+  <ul>
+    {% for notice in page %}
+      <li>
+        <p>{{ notice.message|default:notice.get_type_display }} · {{ notice.created_at|date:"j E Y, H:i" }}</p>
+        {% if notice.project_id in visible_ids %}<a href="{% url 'project_detail' notice.project_id %}">Открыть проект</a>{% endif %}
+        {% if not notice.is_read %}
+          <form method="post" action="{% url 'notification_read_one' notice.pk %}">
+            {% csrf_token %}
+            <button type="submit">Отметить прочитанным</button>
+          </form>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li>Уведомлений пока нет.</li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+    <nav aria-label="Страницы уведомлений">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+      <span>{{ page.number }} из {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Вперёд</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}

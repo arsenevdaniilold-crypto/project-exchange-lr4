@@ -39,3 +39,19 @@ def notify(*, recipient_id, kind, project_id=None, message=""):
     queue_email(to_address=address, template="notification",
                 data={"type": event, "message": message}, notification_id=notice.pk)
     return notice
+
+
+def inbox(recipient_id):
+    return Notification.objects.filter(recipient_id=recipient_id).order_by("-created_at", "-pk")
+
+
+def unread_count(recipient_id):
+    return inbox(recipient_id).filter(is_read=False).count()
+
+
+def mark_read(recipient_id, notice_id):
+    return bool(inbox(recipient_id).filter(pk=notice_id).update(is_read=True))
+
+
+def mark_all_read(recipient_id):
+    inbox(recipient_id).filter(is_read=False).update(is_read=True)
