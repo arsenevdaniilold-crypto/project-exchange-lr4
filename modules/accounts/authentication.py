@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.debug import sensitive_variables
 
 from modules.accounts import repository
+from modules.accounts.login_alerts import record_attempt
 from modules.accounts.models import AccountStatus
 
 
@@ -33,16 +34,16 @@ def sign_in(email, password, ip):
     account = repository.find_account(email, lock=True)
     if account is None or not account.password_hash:
         make_password(password)
-        repository.record_login(user=account, ip=ip, success=False)
+        record_attempt(account=account, ip=ip, success=False)
         return SignInResult(error=INVALID_CREDENTIALS)
     if not check_password(password, account.password_hash):
-        repository.record_login(user=account, ip=ip, success=False)
+        record_attempt(account=account, ip=ip, success=False)
         return SignInResult(error=INVALID_CREDENTIALS)
     if account.status != AccountStatus.ACTIVE:
-        repository.record_login(user=account, ip=ip, success=False)
+        record_attempt(account=account, ip=ip, success=False)
         return SignInResult(error=INACTIVE_MESSAGES.get(account.status, INVALID_CREDENTIALS))
     _, token = repository.issue_session(user=account, ip=ip)
-    repository.record_login(user=account, ip=ip, success=True)
+    record_attempt(account=account, ip=ip, success=True)
     return SignInResult(token=token)
 
 
@@ -56,8 +57,10 @@ def current_session(token):
     return None
 
 
-def record_invalid_attempt(ip):
-    repository.record_login(user=None, ip=ip, success=False)
+@transaction.atomic
+def record_invalid_attempt(ip, *, email=None):
+    account = repository.find_account(email, lock=True) if email else None
+    record_attempt(account=account, ip=ip, success=False)
 
 
 @sensitive_variables()

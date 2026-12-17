@@ -23,7 +23,7 @@ def create_account(*, email, password, full_name, pd_consent_at, **directory):
 
 
 def find_account(email, *, lock=False):
-    accounts = UserAccount.objects.select_for_update() if lock else UserAccount.objects
+    accounts = UserAccount.objects.select_for_update(no_key=True) if lock else UserAccount.objects
     return accounts.alias(normalized_email=Lower("email")).filter(
         normalized_email=Lower(Value(email.strip())),
     ).first()
@@ -77,3 +77,8 @@ def end_sessions(user_id, at):
 
 def record_login(*, user, ip, success):
     return LoginLog.objects.create(user=user, ip=ip, success=success)
+
+
+def exceeded_login_attempt_limit(user_id, since, limit):
+    recent = LoginLog.objects.filter(user_id=user_id, attempted_at__gt=since)
+    return recent.order_by("-attempted_at")[limit:limit + 1].exists()
