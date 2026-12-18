@@ -7,7 +7,7 @@ from .models import AuditLog
 
 ACTION_CODES = {"create", "update", "delete", "cancel", "withdraw", "rollback"}
 ENTITY_TYPES = {"account", "class", "class_member", "comment", "department", "grade", "project", "role", "subject",
-                "system_setting"}
+                "system_setting", "class_material", "directory_sync", "retention"}
 REASON_CODES = {"", "moderation_rejection", "unpublish", "user_request", "rule_violation", "retention", "password_reset",
                 "security", "departure", "administrative_decision"}
 STATE_VALUES = {
@@ -17,7 +17,23 @@ STATE_VALUES = {
     "best_mark": {"auto", "moderator"},
 }
 ID_FIELDS = {"class_id", "department_id", "group_id", "moderator_id", "profile_name_revision_id", "project_id",
-             "revision_id", "student_id", "subject_id", "user_id"}
+             "revision_id", "student_id", "subject_id", "user_id", "source_log_id"}
+
+
+def require_latest(entry):
+    from django.core.exceptions import ValidationError
+
+    later = AuditLog.objects.filter(entity_type=entry.entity_type, pk__gt=entry.pk)
+    if entry.entity_type == "role":
+        from django.db.models import Q
+
+        state = entry.old_value or entry.new_value
+        matching = Q(old_value__contains=state) | Q(new_value__contains=state)
+        later = later.filter(Q(entity_id=entry.entity_id) | matching)
+    else:
+        later = later.filter(entity_id=entry.entity_id)
+    if later.exists():
+        raise ValidationError("После этой записи объект уже менялся. Откат недоступен.")
 
 
 def _validate_snapshot(snapshot, entity_type):
@@ -31,6 +47,8 @@ def _validate_snapshot(snapshot, entity_type):
         if key in ID_FIELDS and (value is None or type(value) is int and value > 0):
             continue
         if key == "archived" and type(value) is bool:
+            continue
+        if key in {"project_count", "group_count", "account_count", "removed_count"} and type(value) is int and value >= 0:
             continue
         if key == "value" and type(value) is int and 1 <= value <= 5:
             continue

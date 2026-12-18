@@ -16,6 +16,7 @@ from .models import ErrorLog
 
 
 class OperationError(Enum):
+    DIRECTORY_SYNC_FAILED = ("directory", "Не удалось сверить состав учебных групп.")
     STORAGE_UNAVAILABLE = ("storage", "Хранилище файлов недоступно.")
     STORAGE_CLEANUP_FAILED = ("storage", "Не удалось удалить несвязанный объект хранилища.")
     PROJECT_SAVE_FAILED = ("projects", "Не удалось сохранить проект.")

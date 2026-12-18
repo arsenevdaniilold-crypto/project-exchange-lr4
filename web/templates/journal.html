@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Учебные проекты{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>{{ title }}</h1>
+  <nav aria-label="Журналы">
+    <a href="{% url 'action_log' %}">Действия</a>
+    <a href="{% url 'login_log' %}">Входы</a>
+    <a href="{% url 'error_log' %}">Ошибки</a>
+  </nav>
+  <form method="get" class="account-form">
+    {{ form.as_p }}
+    <button type="submit">Применить фильтры</button>
+    <a href="{{ request.path|default:'.' }}">Сбросить</a>
+  </form>
+  {% for row in page %}
+    <article>
+      <h2>{% if row.user_id %}Пользователь №{{ row.user_id }}{% else %}Без учётной записи{% endif %}</h2>
+      {% if kind == "logins" %}
+        <p>{{ row.attempted_at|date:"d.m.Y H:i:s" }} · {{ row.ip }} · {{ row.success|yesno:"Успешный вход,Отказ" }}</p>
+      {% elif kind == "errors" %}
+        <p>{{ row.created_at|date:"d.m.Y H:i:s" }} · {{ row.source }} · {{ row.description }}</p>
+      {% else %}
+        <p>{{ row.created_at|date:"d.m.Y H:i:s" }} · {{ row.action_label }} · {{ row.entity_label }} №{{ row.entity_id }}</p>
+        {% if row.reason %}<p>Основание — {{ row.reason }}</p>{% endif %}
+        <dl>
+          <dt>До изменения</dt>
+          <dd>{% for field, value in row.before %}{{ field }} — {{ value|default_if_none:"нет" }}<br>{% empty %}—{% endfor %}</dd>
+          <dt>После изменения</dt>
+          <dd>{% for field, value in row.after %}{{ field }} — {{ value|default_if_none:"нет" }}<br>{% empty %}—{% endfor %}</dd>
+        </dl>
+        {% if row.restorable %}
+          <form method="post" action="{% url 'rollback' row.pk %}">
+            {% csrf_token %}
+            <button type="submit">Откатить</button>
+          </form>
+        {% endif %}
+      {% endif %}
+    </article>
+  {% empty %}
+    <p>Записей по этим условиям нет.</p>
+  {% endfor %}
+  {% if page.has_previous %}<a href="?{{ query }}&amp;page={{ page.previous_page_number }}">Назад</a>{% endif %}
+  {% if page.has_next %}<a href="?{{ query }}&amp;page={{ page.next_page_number }}">Далее</a>{% endif %}
+</section>
+{% endblock %}

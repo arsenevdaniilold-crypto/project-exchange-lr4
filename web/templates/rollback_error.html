@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Откат недоступен</h1>
+  <p role="alert">{{ error }}</p>
+  <a href="{% url 'action_log' %}">К журналу действий</a>
+</section>
+{% endblock %}

@@ -9,6 +9,10 @@ def subjects():
     return Subject.objects.all()
 
 
+def projects_in_departments(departments):
+    return Project.objects.filter(study_class__department_id__in=departments).values("pk")
+
+
 def active_projects():
     return Project.objects.filter(archived_at__isnull=True)
 
@@ -71,6 +75,10 @@ def revisions_for_project(project_id):
 
 def project_has_file(key):
     return Project.objects.filter(file_key=key).exists()
+
+
+def referenced_files(keys):
+    return set(Project.objects.filter(file_key__in=keys).values_list("file_key", flat=True))
 
 
 def count_uploads_between(start, end):

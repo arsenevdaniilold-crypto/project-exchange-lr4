@@ -7,16 +7,36 @@ from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, Validat
 from django.db import transaction
 
 from modules.access import users
-from modules.audit.service import record
+from modules.audit.service import record, require_latest
+from modules.access.permissions import has_role
+from modules.access.models import Role
 from modules.classes import service as classes
 from modules.notifications.models import NotificationType
 from modules.notifications.service import notify
-from modules.projects import moderation_api, repository as projects
+from modules.projects import moderation_api, queries as projects
 from modules.projects.models import ProjectStatus
 
 from . import repository
 from .models import GradeKind
 from .rating import recalculate_rating
+
+
+@transaction.atomic
+def restore_grade(admin_id, entry):
+    project = moderation_api.get_for_update(entry.new_value["project_id"])
+    if project is None:
+        raise ObjectDoesNotExist
+    classroom = classes.get_class(project.study_class_id)
+    if not has_role(admin_id, Role.ADMIN, classroom.department_id):
+        raise PermissionDenied
+    require_latest(entry)
+    grade = repository.grades_for(project.pk).select_for_update().get(pk=entry.entity_id)
+    if grade.value != entry.new_value["value"] or grade.kind != entry.old_value["kind"]:
+        raise ValidationError("Оценка уже изменилась.")
+    repository.save_grade(grade, value=entry.old_value["value"], comment_id=grade.comment_id)
+    recalculate_rating(project.pk)
+    record(user_id=admin_id, action="rollback", entity_type="grade", entity_id=grade.pk,
+           old_value=entry.new_value, new_value={**entry.old_value, "project_id": project.pk, "source_log_id": entry.pk})
 
 
 def can_grade(teacher_id, project):
@@ -65,7 +85,7 @@ def _present_grades(grades):
 
 
 def received_grades(author_id, project_ids):
-    authorized = list(projects.active_projects().filter(pk__in=project_ids, author_id=author_id).values_list("pk", flat=True))
+    authorized = projects.authored_project_ids(author_id, project_ids)
     result = defaultdict(list)
     for grade in _present_grades(list(repository.grades_for_projects(authorized))):
         result[grade["project_id"]].append(grade)

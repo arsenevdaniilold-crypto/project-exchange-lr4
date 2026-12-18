@@ -8,7 +8,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from modules.access import users
-from modules.audit.service import record
+from modules.audit.service import record, require_latest
+from modules.access.models import Role
+from modules.access.permissions import has_role
 from modules.notifications.models import NotificationType
 from modules.notifications.service import notify
 
@@ -124,3 +126,24 @@ def project_history(user_id, project_id):
     if not can_manage_project(user_id, project):
         raise PermissionDenied
     return project, repository.revisions_for_project(project_id)
+
+
+@transaction.atomic
+def restore_revision(admin_id, entry, duration_minutes):
+    project = _editable_project(admin_id, entry.entity_id, lock=True)
+    if not has_role(admin_id, Role.ADMIN, project.study_class.department_id):
+        raise PermissionDenied
+    require_latest(entry)
+    now = timezone.now()
+    if _lock_owner(project, now, duration_minutes):
+        raise ValidationError("Проект сейчас редактируется. Дождитесь окончания редактирования.")
+    revision = repository.revisions_for_project(project.pk).get(pk=entry.new_value["revision_id"])
+    values = revision.previous_values
+    changes = {key: values.get(key, getattr(project, key)) for key in ("title", "topic", "description")}
+    changes["subject_id"] = values["subject"]["id"] if "subject" in values else project.subject_id
+    fields = _save_revision(project, admin_id, now, **changes)
+    if not fields:
+        raise ValidationError("Прежние значения уже восстановлены.")
+    project.save(update_fields=fields)
+    record(user_id=admin_id, action="rollback", entity_type="project", entity_id=project.pk,
+           new_value={"source_log_id": entry.pk})
