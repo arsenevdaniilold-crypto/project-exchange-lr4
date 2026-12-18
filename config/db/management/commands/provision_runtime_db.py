@@ -58,4 +58,8 @@ class Command(BaseCommand):
                     privileges = READ_WRITE_TABLES.get((schema_name, table), "SELECT, INSERT, UPDATE, DELETE")
                     relation = sql.Identifier(schema_name, table)
                     cursor.execute(sql.SQL("GRANT {} ON TABLE {} TO {}").format(sql.SQL(privileges), relation, name))
+            cursor.execute(sql.SQL(
+                "GRANT EXECUTE ON FUNCTION projects.expire_project(bigint), audit.expire_logs(), "
+                "accounts.expire_logins() TO {}"
+            ).format(name))
         self.stdout.write(self.style.SUCCESS("Роль lr4_runtime и права приложения настроены."))

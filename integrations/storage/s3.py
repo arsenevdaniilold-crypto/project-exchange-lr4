@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import os
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
@@ -29,6 +31,8 @@ class IFileStorage(Protocol):
     def delete(self, key: str) -> None: ...
 
     def list(self, prefix: str = "") -> Iterator[str]: ...
+
+    def older_than(self, cutoff) -> Iterator[list[str]]: ...
 
 
 def new_file_key() -> str:
@@ -75,6 +79,12 @@ class S3Storage:
             for page in paginator.paginate(Bucket=self._bucket, Prefix=prefix):
                 for item in page.get("Contents", []):
                     yield item["Key"]
+
+    def older_than(self, cutoff):
+        with translate_s3_errors():
+            pages = self._client.get_paginator("list_objects_v2").paginate(Bucket=self._bucket)
+            for page in pages:
+                yield [item["Key"] for item in page.get("Contents", []) if item["LastModified"] < cutoff]
 
 
 @sensitive_variables()
