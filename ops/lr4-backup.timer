@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily LR4 PostgreSQL backup
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+Unit=lr4-backup.service
+
+[Install]
+WantedBy=timers.target

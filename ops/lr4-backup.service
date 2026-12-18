@@ -1,0 +1,18 @@
+[Unit]
+Description=LR4 PostgreSQL backup to protected storage
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/mnt/lr4-backups
+
+[Service]
+Type=oneshot
+User=lr4backup
+EnvironmentFile=/etc/lr4/backup.env
+Environment=BACKUP_DIR=/mnt/lr4-backups
+ExecStartPre=/usr/bin/mountpoint -q /mnt/lr4-backups
+ExecStart=/bin/sh /opt/lr4/ops/backup.sh
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/mnt/lr4-backups
