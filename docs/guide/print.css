@@ -1,0 +1,15 @@
+@page {size:A4; margin:0}
+* {box-sizing:border-box}
+body {margin:0; color:#322647;background:#f8f5ff; font:11.5pt/1.36 "Segoe UI",sans-serif}
+section {padding:13mm 16mm; width:210mm; min-height:296mm; margin:auto; background:white; break-after:page}
+section:last-child {break-after:auto}
+header {color:#66439e; border-bottom:1.5pt solid; font-weight:600; padding-bottom:2mm}
+span {float:right}
+h1 {font-size:23pt; margin:4mm 0}
+ol {padding-left:6mm}
+li {padding-left:2mm;margin-bottom:2mm}
+li::marker {color:#66439e; font-weight:bold}
+img {display:block; max-width:100%; max-height:142mm; margin:5mm auto 0;border:1px solid #e4daf6}
+.small {width:106mm}
+pre {background:#f3edff; padding:2mm; font-size:10pt}
+@media print {body{background:white}}
