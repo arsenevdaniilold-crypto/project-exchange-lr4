@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Отчёты по активности{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Отчёты по активности</h1>
+  <form method="post" class="account-form">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Сформировать за период</button>
+  </form>
+  <h2>Готовые отчёты</h2>
+  <ul>
+    {% for item in page %}
+      <li><a href="{% url 'report_detail' item.pk %}">{{ item.department }} · {{ item.start|date:"d.m.Y" }} – {{ item.end|date:"d.m.Y" }}</a>
+        · {{ item.get_kind_display }} · {{ item.created_at|date:"d.m.Y H:i" }}</li>
+    {% empty %}
+      <li>Отчётов пока нет.</li>
+    {% endfor %}
+  </ul>
+  {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Назад</a>{% endif %}
+  {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Далее</a>{% endif %}
+</section>
+{% endblock %}

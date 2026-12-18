@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Активность подразделения{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>{{ report.department }}</h1>
+  <p>{{ report.start|date:"d.m.Y" }} – {{ report.end|date:"d.m.Y" }} · {{ report.get_kind_display }}</p>
+  <table>
+    <caption>Активность за период</caption>
+    <tbody>
+      <tr><th scope="row">Загружено проектов</th><td>{{ report.projects }}</td></tr>
+      <tr><th scope="row">Комментарии</th><td>{{ report.comments }}</td></tr>
+      <tr><th scope="row">Отметки «Нравится»</th><td>{{ report.likes }}</td></tr>
+      <tr><th scope="row">Оценки</th><td>{{ report.grades }}</td></tr>
+      <tr><th scope="row">Решения модераторов</th><td>{{ report.decisions }}</td></tr>
+    </tbody>
+  </table>
+  <p><a href="{% url 'reports' %}">Все отчёты</a></p>
+</section>
+{% endblock %}

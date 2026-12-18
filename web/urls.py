@@ -11,12 +11,24 @@ from web import password_reset_views
 from web.profile_views import profile
 from web import subject_admin_views
 from web import structure_views
+from web.journal_views import journal_view, rollback
+from web import material_views
+from web import report_views
 from web import account_admin_views
 from web.settings_views import system_settings
 from web.registration_views import CONFIRMATION_PATH, confirm_registration, register, resend_confirmation
 
 
 urlpatterns = [
+    path("journals/actions/<int:entry_id>/rollback/", rollback, name="rollback"),
+    path("journals/actions/", journal_view, {"kind": "actions"}, name="action_log"),
+    path("journals/logins/", journal_view, {"kind": "logins"}, name="login_log"),
+    path("journals/errors/", journal_view, {"kind": "errors"}, name="error_log"),
+    path("classes/<int:class_id>/materials/", material_views.material_upload, name="material_upload"),
+    path("classes/<int:class_id>/materials/<int:material_id>/", material_views.material_download, name="material_download"),
+    path("classes/<int:class_id>/materials/<int:material_id>/remove/", material_views.material_remove, name="material_remove"),
+    path("reports/", report_views.reports, name="reports"),
+    path("reports/<int:report_id>/", report_views.report_detail, name="report_detail"),
     path("", views.home, name="home"),
     path("login/", auth_views.sign_in, name="sign_in"),
     path("password/reset/", password_reset_views.request_password_reset, name="password_reset_request"),
