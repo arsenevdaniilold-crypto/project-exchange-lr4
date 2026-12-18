@@ -1,8 +1,19 @@
 :root {
   color-scheme: light;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: #172a35;
-  background: #f5f7f5;
+  --ink: #322647;
+  --violet: #66439e;
+  --lilac: #ddceff;
+  --lilac-hover: #cfb8fc;
+  --field-border: #8d7ba9;
+  color: var(--ink);
+  background: #f8f5ff;
+  accent-color: var(--violet);
+}
+
+::selection {
+  color: var(--ink);
+  background: var(--lilac);
 }
 
 *, *::before, *::after {
@@ -15,7 +26,11 @@ body {
 }
 
 a {
-  color: #0c5845;
+  color: var(--violet);
+}
+
+a:hover {
+  color: #49257d;
 }
 
 .container {
@@ -25,7 +40,7 @@ a {
 
 .site-header {
   background: #fff;
-  border-bottom: 1px solid #d5dfd9;
+  border-bottom: 1px solid #e4daf6;
 }
 
 .header-content {
@@ -38,13 +53,28 @@ a {
   padding-block: .75rem;
 }
 
+.header-content nav, .intro nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+}
+
+.intro nav a:first-child {
+  background: var(--lilac);
+  color: var(--ink);
+  padding: .65rem 1.4rem;
+  border-radius: .4rem;
+  text-decoration: none;
+}
+
 .brand {
   font-weight: 720;
   text-decoration: none;
 }
 
 :focus-visible {
-  outline: 3px solid #0c5845;
+  outline: 3px solid var(--violet);
   outline-offset: 4px;
 }
 
@@ -67,6 +97,12 @@ p {
 
 button, input, select, textarea {
   font: inherit;
+  color: inherit;
+}
+
+input, select, textarea {
+  border-color: var(--field-border);
+  caret-color: var(--violet);
 }
 
 .account-form {
@@ -81,7 +117,7 @@ button, input, select, textarea {
 .account-form input, .account-form select, .account-form textarea {
   width: 100%;
   padding: .6rem .75rem;
-  border: 1px solid #6d8078;
+  border: 1px solid var(--field-border);
   border-radius: .3rem;
 }
 
@@ -91,11 +127,22 @@ button, input, select, textarea {
 
 button {
   padding: .5rem 1rem;
-  border: 1px solid #0c5845;
+  border: 1px solid var(--field-border);
   border-radius: .35rem;
-  color: #fff;
-  background: #0c5845;
+  color: var(--ink);
+  background: var(--lilac);
   cursor: pointer;
+}
+
+button:hover, .intro nav a:first-child:hover {
+  background: var(--lilac-hover);
+}
+
+input::file-selector-button {
+  border: 1px solid var(--field-border);
+  border-radius: .25rem;
+  background: #eee6ff;
+  color: var(--ink);
 }
 
 .form-error {

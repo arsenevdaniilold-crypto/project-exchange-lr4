@@ -4,5 +4,14 @@
 <section class="intro">
   <h1>Система обмена учебными проектами</h1>
   <p>Площадка для публикации и оценки студенческих работ.</p>
+  <nav aria-label="Начало работы">
+    {% if account %}
+      <a href="{% url 'project_search' %}">Найти проект</a>
+      <a href="{% url 'cabinet' %}">Перейти в кабинет</a>
+    {% else %}
+      <a href="{% url 'sign_in' %}">Войти</a>
+      <a href="{% url 'register' %}">Зарегистрироваться</a>
+    {% endif %}
+  </nav>
 </section>
 {% endblock %}

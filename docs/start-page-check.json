@@ -1,0 +1,68 @@
+{
+  "date": "2026-12-18T21:29:17.253Z",
+  "browser": "159.0.4402.55",
+  "results": [
+    {
+      "width": 360,
+      "status": 200,
+      "visible": true,
+      "total": 3970,
+      "scrollWidth": 360,
+      "resources": [
+        {
+          "path": "/",
+          "local": true,
+          "bytes": 1069
+        },
+        {
+          "path": "/static/web/site.css",
+          "local": true,
+          "bytes": 2722
+        },
+        {
+          "path": "/favicon.ico",
+          "local": true,
+          "bytes": 179
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "status": 200,
+      "visible": true,
+      "total": 3791,
+      "scrollWidth": 768,
+      "resources": [
+        {
+          "path": "/",
+          "local": true,
+          "bytes": 1069
+        },
+        {
+          "path": "/static/web/site.css",
+          "local": true,
+          "bytes": 2722
+        }
+      ]
+    },
+    {
+      "width": 1280,
+      "status": 200,
+      "visible": true,
+      "total": 3791,
+      "scrollWidth": 1280,
+      "resources": [
+        {
+          "path": "/",
+          "local": true,
+          "bytes": 1069
+        },
+        {
+          "path": "/static/web/site.css",
+          "local": true,
+          "bytes": 2722
+        }
+      ]
+    }
+  ]
+}
