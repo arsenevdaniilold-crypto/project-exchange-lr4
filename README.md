@@ -1,6 +1,16 @@
 # Система обмена учебными проектами
 
-ЛР4, вариант 38. TASK-001 добавляет локальный каркас модульного монолита на Django 5.2 LTS. Сценарий и связь с ЛР3 описаны в [спецификации](specs/001-start-page/spec.md).
+ЛР4, вариант 38. Приложение на Django 5.2 LTS для загрузки, модерации и оценки студенческих работ. Преподаватель управляет классом, студент отправляет документ, модератор принимает решение. Автор видит результат в кабинете.
+
+## Материалы для защиты
+
+- [Сценарий TASK-001 → TASK-003](specs/001-start-page/spec.md), [план до разработки](specs/001-start-page/plan.md) и [шаги T001–T004](specs/001-start-page/tasks.md).
+- [Журнал каркаса](.ai-log/TASK-001.md), [проверка шаблона](.ai-log/TASK-003.md) и [решения по ревью PostgreSQL](.ai-log/TASK-002.md).
+- [Расширенный сценарий](specs/002-project-workflow/plan.md), [программа испытаний](docs/Приёмка.md), [результаты стенда](docs/Стенд.md) и [инструкции по ролям](docs/guide/).
+
+Для показа истории выполните `git show db292db:specs/001-start-page/plan.md`, затем `git log --graph --oneline --all --grep=TASK-00[13]`. До первого коммита реализации в истории уже есть план.
+
+Для проверки стартовой страницы запустите приложение с локальной статикой. В отдельном терминале с Node.js, Playwright и Edge выполните `node ops/check-start.cjs`. Сценарий проверяет HTTP 200, русский заголовок, видимость текста, ширину документа, источник ресурсов и лимит 300 КБ. Результат записывается в [протокол](docs/start-page-check.json). Функции кабинета и полный набор тестов требуют настроенной БД. Локальные ключи и данные для входа в поставку не входят.
 
 ## Локальный запуск в PowerShell
 
@@ -12,7 +22,7 @@ python -m venv .venv
 $env:DJANGO_SECRET_KEY = (& .\.venv\Scripts\python.exe -c "from secrets import token_urlsafe; print(token_urlsafe(48))")
 $env:DJANGO_DEBUG = "0"
 .\.venv\Scripts\python.exe manage.py check
-.\.venv\Scripts\python.exe manage.py test web
+.\.venv\Scripts\python.exe manage.py test web.tests.ScaffoldTests
 .\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000 --insecure
 ```
 
