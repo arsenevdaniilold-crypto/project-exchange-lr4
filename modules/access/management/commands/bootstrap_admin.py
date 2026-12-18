@@ -11,7 +11,7 @@ from django.utils import timezone
 from modules.access.models import Department, DepartmentLevel, Role, UserRole
 from modules.access.repository import assign_role
 from modules.accounts.models import AccountStatus
-from modules.accounts.repository import create_account, find_account
+from modules.accounts.admin_api import create_account, find_account
 
 
 class Command(BaseCommand):

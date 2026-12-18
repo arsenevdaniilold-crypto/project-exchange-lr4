@@ -4,11 +4,12 @@ import hashlib
 import secrets
 
 from django.contrib.auth.hashers import make_password
+from django.db import connection
 from django.db.models import Value
 from django.db.models.functions import Lower
 from django.views.decorators.debug import sensitive_variables
 
-from modules.accounts.models import EmailToken, LoginLog, UserAccount, UserSession
+from modules.accounts.models import AccountStatus, EmailToken, LoginLog, ProfileNameRevision, UserAccount, UserSession
 
 
 @sensitive_variables()
@@ -75,6 +76,17 @@ def end_sessions(user_id, at):
     UserSession.objects.filter(user_id=user_id, ended_at__isnull=True).update(ended_at=at)
 
 
+def anonymize(account, at):
+    end_sessions(account.pk, at)
+    EmailToken.objects.filter(user=account).delete()
+    ProfileNameRevision.objects.filter(user=account).delete()
+    fields = ["email", "full_name", "ad_guid", "password_hash", "department_id", "group_id", "last_login_alert_at"]
+    for field in fields:
+        setattr(account, field, None)
+    account.status = AccountStatus.DELETED
+    account.save(update_fields=[*fields, "status"])
+
+
 def record_login(*, user, ip, success):
     return LoginLog.objects.create(user=user, ip=ip, success=success)
 
@@ -82,3 +94,10 @@ def record_login(*, user, ip, success):
 def exceeded_login_attempt_limit(user_id, since, limit):
     recent = LoginLog.objects.filter(user_id=user_id, attempted_at__gt=since)
     return recent.order_by("-attempted_at")[limit:limit + 1].exists()
+
+
+def expire_account_data(cutoff):
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT accounts.expire_logins()")
+        count = cursor.fetchone()[0]
+    return count + ProfileNameRevision.objects.filter(created_at__lt=cutoff).delete()[0]

@@ -4,8 +4,8 @@ from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, Validat
 from django.db import transaction
 
 from modules.accounts.models import AccountStatus
-from modules.accounts.repository import lock_account
-from modules.audit.service import record
+from modules.accounts.admin_api import lock_account
+from modules.audit.service import record, require_latest
 
 from .administration import has_other_university_admin, lock_university_scope, require_account_admin
 from .models import Role, UserRole
@@ -58,3 +58,17 @@ def revoke(*, admin_id, user_id, assignment_id):
     previous = {"user_id": user_id, "role": assignment.role, "department_id": assignment.department_id}
     assignment.delete()
     record(user_id=admin_id, action="delete", entity_type="role", entity_id=assignment_id, old_value=previous)
+
+
+@transaction.atomic
+def restore_role(admin_id, entry):
+    root = lock_university_scope()
+    require_latest(entry)
+    state = entry.old_value or entry.new_value
+    if entry.action == "create":
+        revoke(admin_id=admin_id, user_id=state["user_id"], assignment_id=entry.entity_id)
+    else:
+        grant(admin_id=admin_id, user_id=state["user_id"], role=state["role"],
+              department_id=state["department_id"] or root.pk)
+    record(user_id=admin_id, action="rollback", entity_type="role", entity_id=entry.entity_id,
+           old_value=entry.new_value, new_value={**(entry.old_value or {}), "source_log_id": entry.pk})

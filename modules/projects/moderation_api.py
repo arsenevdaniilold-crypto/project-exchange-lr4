@@ -84,6 +84,11 @@ def update_grade_feedback(*, project_id, author_id, comment_id, body):
         raise ProjectChanged
 
 
+def assigned_departments(moderator_id):
+    return set(Project.objects.filter(moderator_id=moderator_id)
+               .values_list("study_class__department_id", flat=True).distinct())
+
+
 def reassign_moderator(previous_id, new_id):
     if not previous_id or not new_id or previous_id == new_id:
         raise ValidationError("Укажите двух разных модераторов.")

@@ -111,7 +111,27 @@ def account_status_view(request, user_id):
     if not administration.can_change_account_status(actor.pk, user_id, target["department_id"]):
         raise PermissionDenied
     choices = account_status.status_choices(target["status"])
+    if request.method == "POST" and request.POST.get("action") == "delete":
+        if request.POST.get("confirm") != "yes":
+            return HttpResponseBadRequest("Подтвердите удаление персональных данных.")
+        try:
+            account_status.delete_account(actor.pk, user_id)
+        except ValidationError as invalid:
+            return HttpResponseBadRequest(invalid.messages[0])
+        return redirect("account_search")
     form = AccountStatusForm(request.POST if request.method == "POST" else None)
+    if AccountStatus.CLOSED in dict(choices):
+        try:
+            candidates = account_status.replacements(actor.pk, user_id)
+        except PermissionDenied:
+            choices = [(value, label) for value, label in choices if value != AccountStatus.CLOSED]
+        else:
+            if candidates is not None:
+                form.fields["replacement_id"] = forms.TypedChoiceField(
+                    label="Кому передать проекты при закрытии", required=False, coerce=int, empty_value=None,
+                    choices=[("", "Выберите модератора"), *candidates],
+                    help_text="" if candidates else "Сначала назначьте другого модератора в подразделении.",
+                )
     form.fields["status"].choices = [("", "Выберите действие"), *choices]
     status = 200
     if request.method == "POST":

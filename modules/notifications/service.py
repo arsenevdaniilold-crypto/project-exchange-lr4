@@ -45,6 +45,26 @@ def inbox(recipient_id):
     return Notification.objects.filter(recipient_id=recipient_id).order_by("-created_at", "-pk")
 
 
+def erase_recipient_mail(recipient_id, address):
+    EmailOutbox.objects.filter(notification__recipient_id=recipient_id).delete()
+    if address:
+        EmailOutbox.objects.filter(to_address__iexact=address).delete()
+
+
+def remove_sent_before(cutoff):
+    return EmailOutbox.objects.filter(status="sent", sent_at__lt=cutoff).delete()[0]
+
+
+def detach_project(project_id):
+    Notification.objects.filter(project_id=project_id).update(project_id=None)
+
+
+def expire_notifications(cutoff):
+    expired = Notification.objects.filter(created_at__lt=cutoff)
+    EmailOutbox.objects.filter(notification__in=expired).update(notification_id=None)
+    return expired.delete()[0]
+
+
 def unread_count(recipient_id):
     return inbox(recipient_id).filter(is_read=False).count()
 

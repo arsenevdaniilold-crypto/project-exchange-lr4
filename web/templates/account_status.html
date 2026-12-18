@@ -12,5 +12,13 @@
       <button type="submit">Подтвердить действие</button>
     </form>
   {% endif %}
+  {% if target.status == "closed" %}
+    <form method="post">
+      {% csrf_token %}
+      <label><input type="checkbox" name="confirm" value="yes" required>
+        Подтверждаю необратимое удаление персональных данных этой учётной записи</label>
+      <button type="submit" name="action" value="delete">Удалить учётную запись</button>
+    </form>
+  {% endif %}
 </section>
 {% endblock %}

@@ -45,6 +45,10 @@ def get_department_tree(department_id):
     return list(repository.department_tree(department_id).values("id", "name", "level", "parent_id"))
 
 
+def lock_active_user(user_id):
+    return directory_data.lock_active_user(user_id)
+
+
 def get_users_with_role(role, department_id):
     user_ids = repository.roles_covering(department_id).filter(role=role).values_list("user_id", flat=True).distinct()
     return directory_data.active_profiles(user_ids)

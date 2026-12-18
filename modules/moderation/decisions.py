@@ -10,7 +10,7 @@ from modules.audit.service import record
 from modules.classes import service as classes
 from modules.notifications.models import NotificationType
 from modules.notifications.service import notify
-from modules.projects import moderation_api, repository
+from modules.projects import moderation_api, queries
 from modules.projects.models import ProjectStatus
 
 
@@ -32,7 +32,7 @@ def pending_for(moderator_id):
     department_ids = moderation_department_ids(moderator_id)
     if not department_ids:
         raise PermissionDenied
-    return repository.pending_projects(classes.get_class_ids_in(department_ids))
+    return queries.pending_projects(classes.get_class_ids_in(department_ids))
 
 
 def _read_in_scope(moderator_id, project):
@@ -45,11 +45,17 @@ def _read_in_scope(moderator_id, project):
 
 
 def read_for_review(moderator_id, project_id):
-    return _read_in_scope(moderator_id, repository.find_active_project(project_id))
+    return _read_in_scope(moderator_id, queries.find_active_project(project_id))
+
+
+def _lock_moderator(moderator_id):
+    if users.lock_active_user(moderator_id) is None:
+        raise PermissionDenied
 
 
 @transaction.atomic
 def decide(*, moderator_id, project_id, status, reason=""):
+    _lock_moderator(moderator_id)
     project = _read_in_scope(moderator_id, moderation_api.get_for_update(project_id))
     if project.status != ProjectStatus.PENDING:
         raise moderation_api.ProjectChanged
@@ -79,6 +85,7 @@ def decide(*, moderator_id, project_id, status, reason=""):
 
 @transaction.atomic
 def withdraw(*, moderator_id, project_id, reason, category):
+    _lock_moderator(moderator_id)
     project = _read_in_scope(moderator_id, moderation_api.get_for_update(project_id))
     if category not in WithdrawalReason.values:
         raise ValidationError("Выберите основание снятия.")

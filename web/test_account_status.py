@@ -8,6 +8,10 @@ from modules.access.models import Department, DepartmentLevel, Role
 from modules.access.repository import assign_role
 from modules.accounts.models import AccountStatus, UserAccount, UserSession
 from modules.accounts.repository import create_account, issue_session
+from modules.accounts.profile import change_name
+from modules.accounts.models import ProfileNameRevision, EmailToken
+from modules.access.users import get_user
+from modules.notifications.models import EmailOutbox
 from modules.audit.models import AuditLog
 from modules.moderation.test_storage import create_grade_fixture
 from modules.notifications.models import Notification, NotificationType
@@ -72,3 +76,45 @@ class AccountStatusTest(TestCase):
         self.assertTrue(Project.objects.filter(pk=self.project.pk, author=self.owner).exists())
         self.assertContains(self.client.post(reverse("sign_in"), {"email": self.owner.email, "password": "OwnerPass123"}),
                             "Учётная запись закрыта")
+
+    def test_closure_transfers_active_and_archived_projects_atomically(self):
+        admin = self.sign_in(self.admin)
+        _, _, archived = create_grade_fixture()
+        Project.objects.filter(pk=archived.pk).update(archived_at=timezone.now())
+        projects = Project.objects.filter(pk__in=[self.project.pk, archived.pk])
+        projects.update(moderator_id=self.student.pk)
+        address = reverse("account_status", args=[self.student.pk])
+        fields = {"status": "closed", "reason": "departure"}
+        assign_role(user=self.local_admin, role=Role.MODERATOR, department=self.faculty)
+        for invalid in ("", self.owner.pk, self.local_admin.pk):
+            self.assertEqual(admin.post(address, {**fields, "replacement_id": invalid}).status_code, 400)
+        self.assertEqual(projects.filter(moderator=self.student).count(), 2)
+        assign_role(user=self.owner, role=Role.MODERATOR)
+        self.assertRedirects(admin.post(address, {**fields, "replacement_id": self.owner.pk}), address)
+        self.assertEqual(projects.filter(moderator=self.owner).count(), 2)
+        self.assertEqual(projects.filter(archived_at__isnull=False).count(), 1)
+        audit = AuditLog.objects.get(entity_type="account", entity_id=self.student.pk)
+        self.assertEqual(audit.new_value, {"status": "closed", "moderator_id": self.owner.pk, "project_count": 2})
+
+    def test_anonymize_only_after_confirmed_closure(self):
+        admin = self.sign_in(self.admin)
+        address = reverse("account_status", args=[self.owner.pk])
+        change_name(self.owner.pk, "Новое имя")
+        EmailOutbox.objects.create(to_address=self.owner.email, body="Письмо")
+        EmailToken.objects.create(user=self.owner, purpose="reset", token_hash="a" * 64, expires_at=timezone.now())
+        delete = {"action": "delete", "confirm": "yes"}
+        self.assertEqual(admin.post(address, delete).status_code, 400)
+        self.assertRedirects(admin.post(address, {"status": "closed", "reason": "departure"}), address)
+        self.assertEqual(admin.post(address, {"action": "delete"}).status_code, 400)
+        self.assertRedirects(admin.post(address, delete), reverse("account_search"))
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.status, AccountStatus.DELETED)
+        self.assertIsNone(self.owner.email)
+        self.assertIsNone(self.owner.password_hash)
+        self.assertIsNone(self.owner.full_name)
+        self.assertEqual(get_user(self.owner.pk)["full_name"], "Удалённый пользователь")
+        self.assertFalse(ProfileNameRevision.objects.filter(user=self.owner).exists())
+        self.assertFalse(EmailOutbox.objects.exists())
+        self.assertFalse(EmailToken.objects.exists())
+        self.assertTrue(Project.objects.filter(pk=self.project.pk, author=self.owner).exists())
+        self.assertTrue(AuditLog.objects.filter(entity_type="account", entity_id=self.owner.pk, action="delete").exists())
