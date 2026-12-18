@@ -11,6 +11,8 @@ from modules.access import permissions, users
 from modules.access.models import Role
 from modules.classes import management_service, repository, service
 from web.auth_views import request_account
+from web.material_views import MaterialForm
+from modules.classes.materials import material_list
 
 
 class ClassForm(forms.Form):
@@ -74,7 +76,8 @@ def class_detail(request, class_id):
     can_view_roster = permissions.can_see_personal_data(
         account.pk, classroom.department_id, teaches_student=teacher,
     )
-    if not can_view_roster and not service.is_student_of(account.pk, class_id):
+    participant = teacher or service.is_student_of(account.pk, class_id)
+    if not can_view_roster and not participant:
         raise PermissionDenied
     if request.method == "POST" and not teacher:
         raise PermissionDenied
@@ -95,6 +98,8 @@ def class_detail(request, class_id):
               for student_id in ids]
     return render(request, "class_detail.html", {
         "account": account, "classroom": classroom, "teacher": teacher, "can_view_roster": can_view_roster,
+        "participant": participant, "materials": material_list(class_id) if participant else [],
+        "material_form": MaterialForm() if teacher else None,
         "roster": roster, "student_form": student_form, "group_form": group_form, "groups": groups,
         "notice": notice, "error": error,
     }, status=400 if error else 200)

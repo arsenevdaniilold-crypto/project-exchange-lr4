@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Материал не загружен</h1>
+  {{ form.errors }}
+  <p><a href="{% url 'class_detail' class_id %}">К материалам класса</a></p>
+</section>
+{% endblock %}

@@ -43,5 +43,30 @@
     <p>Вы участвуете в классе как студент.</p>
     <p><a href="{% url 'project_upload' %}">Загрузить проект</a></p>
   {% endif %}
+  {% if participant %}
+    <h2>Материалы класса</h2>
+    <ul>
+      {% for item in materials %}
+        <li>
+          <a href="{% url 'material_download' classroom.pk item.pk %}">{{ item.title }}</a>
+          {% if teacher %}
+            <form method="post" action="{% url 'material_remove' classroom.pk item.pk %}">
+              {% csrf_token %}
+              <button type="submit">Удалить материал</button>
+            </form>
+          {% endif %}
+        </li>
+      {% empty %}
+        <li>Материалов пока нет.</li>
+      {% endfor %}
+    </ul>
+    {% if teacher %}
+      <form method="post" action="{% url 'material_upload' classroom.pk %}" enctype="multipart/form-data" class="account-form">
+        {% csrf_token %}
+        {{ material_form.as_p }}
+        <button type="submit">Загрузить материал</button>
+      </form>
+    {% endif %}
+  {% endif %}
 </section>
 {% endblock %}

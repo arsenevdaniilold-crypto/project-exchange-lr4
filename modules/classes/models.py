@@ -38,6 +38,7 @@ class ClassMember(models.Model):
 
 
 class ClassMaterial(models.Model):
+    file_name = models.CharField(max_length=255, default="")
     study_class = models.ForeignKey(StudyClass, on_delete=models.PROTECT, db_column="class_id")
     title = models.CharField(max_length=180)
     file_key = models.CharField(max_length=120, unique=True)
